@@ -1,6 +1,6 @@
 {
   "name": "pata-desktop",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Controle nativo do computador para agentes de IA",
   "author": "Luiz Gabriel De Marchi Nascimento",
   "main": "main.cjs",

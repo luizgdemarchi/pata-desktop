@@ -100,6 +100,12 @@ jobs:
           sha256sum -c SHA256SUMS
           test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
           cat > ../notes.md <<NOTES
+          ### Toca · novos ícones e painel de voz
+
+          O texugo identifica o Pata no aplicativo e nos plugins. Na bandeja, duas barras indicam acesso pausado e um ponto indica acesso liberado.
+
+          No Windows, o painel de voz acompanha o tema claro ou escuro ao abrir. Ele mostra o estado do microfone e a permissão de controle local separadamente. O botão **Parar tudo** fica visível mesmo ao rolar o histórico. [Veja o painel](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/marca/capturas/voz/folha.png).
+
           ### Voz ao vivo no Windows
 
           Escolha **Voz ao vivo · comandos locais** na bandeja para falar comandos em sequência e ver as respostas no painel flutuante. No modo Livre com controle local autorizado, os comandos de abertura da Calculadora, do Bloco de Notas e do Explorador dispensam confirmação adicional.
