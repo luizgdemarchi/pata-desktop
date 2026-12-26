@@ -68,6 +68,9 @@ async function main() {
       if (await state("owner") === "SearchHost") await state("dismissSearch");
       await state("front " + id);
       await delay(300);
+      if ((await state()).focus !== id) return false;
+      // Check that the desktop settled before starting a sequence of actions.
+      await delay(800);
       return (await state()).focus === id;
     }, 4);
     if (!ready) throw Error("Foco indisponível em " + report.length + " · " + await state("owner") + " · " + JSON.stringify(await state()));
@@ -78,11 +81,17 @@ async function main() {
     if (!match) throw Error("Controle ausente: " + pattern + " em " + shot.text.slice(0, 1500));
     return Number(match[1]);
   };
+  async function assertUnchanged(before) {
+    const after = await state();
+    const changed = Object.keys(before).filter(key => before[key] !== after[key]);
+    const detail = changed.length ? changed.join(", ") + " mudou · primeiro plano: " + await state("owner") : undefined;
+    assert.deepEqual(after, before, detail);
+  }
   // Runs one background action and proves that the person kept everything.
   async function quietly(action) {
     const before = await state();
     const result = fail(await action());
-    assert.deepEqual(await state(), before, "A ação interferiu no foco, no mouse ou na área de transferência");
+    await assertUnchanged(before);
     return result;
   }
   try {
@@ -133,16 +142,16 @@ async function main() {
       const count = target.events().length;
       for (const [name, args] of [["menu", { path: ["Arquivo", "Registrar"] }], ["press_keys", { keys: ["ctrl", "a"] }]])
         assert.equal((await call(name, { view: shot.view, ...args })).code, "FOREGROUND_REQUIRED", name);
-      assert.deepEqual(await state(), start);
+      await assertUnchanged(start);
       assert.deepEqual(target.events().slice(count), []);
     });
 
     await check("primeiro plano exige pedido explícito e move o mouse real", async () => {
       const screen = fail(await call("screenshot", { display: 1 }));
       const refused = await call("click", { view: screen.view, x: 10, y: 10 });
-      assert.equal(refused.code, "FOREGROUND_REQUIRED");
+      assert.equal(refused.code, "FOREGROUND_REQUIRED", "Clique sem permissão: " + refused.code);
       fail(await call("focus_window", { window: target.id }));
-      assert.equal((await state()).focus, target.id);
+      assert.equal((await state()).focus, target.id, "Foco após focus_window: " + await state("owner"));
       const now = fail(await call("screenshot", { display: 1 }));
       const [, width, height] = /imagem de (\d+)×(\d+)/.exec(now.text).map(Number);
       const count = target.events().length;
@@ -178,6 +187,14 @@ async function main() {
 
     await check("Bloco de Notas em segundo plano", async () => {
       let note = await quietly(() => call("open_app", { name: "Notepad" }));
+      // The window may appear before the editor exposes its accessibility tree.
+      const id = Number(/janela (\d+)/.exec(note.text)?.[1]);
+      if (id && !/\[\d+\]\s+(Edit|Document)/.test(note.text)) {
+        await until(async () => {
+          note = await quietly(() => call("screenshot", { window: id }));
+          return /\[\d+\]\s+(Edit|Document)/.test(note.text);
+        }, 2);
+      }
       const text = "pata " + Date.now();
       note = await quietly(() => call("type_text", { view: note.view, element: control(note, /^(Edit|Document)/), text }));
       const seen = fail(await call("screenshot", { window: Number(/janela (\d+)/.exec(note.text)[1]) }));
@@ -249,6 +266,7 @@ async function main() {
       return "6 × 7 = 42";
     });
 
+    await cover(person.id);
     const visits = [];
     const page = `<!doctype html><title>Pata Teste</title><label>Nome <input id=n></label><button onclick="fetch('/clique?n='+encodeURIComponent(n.value));document.title='Clicado'">Enviar</button>
       <div style="height:3000px"></div>`;
