@@ -1,6 +1,6 @@
 {
   "name": "pata",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Permite que agentes de IA vejam e controlem os aplicativos do computador pelas APIs nativas do sistema, em primeiro ou segundo plano.",
   "author": {
     "name": "Luiz Gabriel De Marchi Nascimento",
@@ -34,6 +34,8 @@
       "Abra example.com no navegador e me diga o que aparece.",
       "Liste as janelas abertas."
     ],
-    "brandColor": "#1E2225"
+    "brandColor": "#FF572D",
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon.png"
   }
 }

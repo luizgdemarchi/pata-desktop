@@ -16,6 +16,13 @@ function packaged() {
   const pattern = { win32: "desktop/dist/win*-unpacked/pata-desktop.exe", linux: "squashfs-root/pata-desktop" }[process.platform];
   const [program] = globSync(pattern);
   assert.ok(program, "Aplicativo empacotado ausente");
+  const resources = join(program, "..", "resources");
+  for (const asset of ["icons/pausado.png", "icons/liberado.png", "icons/icon-128.png",
+    "marca/tokens.css", "marca/fontes/BarlowCondensed-Bold.woff2", "marca/logo/app.svg",
+    "marca/logo/ouvir.svg", "marca/logo/parar.svg", "marca/logo/historico.svg",
+    "marca/logo/executar.svg", "marca/logo/falar.svg", "marca/logo/conversa.svg"]) {
+    assert.ok(readFileSync(join(resources, asset)).length, "Recurso ausente: " + asset);
+  }
   return resolve(program);
 }
 // Community installers carry this flag. Development builds don't, so the test
