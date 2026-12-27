@@ -133,6 +133,7 @@ async function main() {
   });
   control = broker({root,autoLocal,changed,hooks:settings.hooks,connect:()=>createComputer({
     displays,driver:createDriver({program:driver}),ownPid:process.ppid,
+    foregroundHit:require("./desktop/guard-windows.cjs").foregroundHit,
   })});
   settings.init(control,shortcut);
   await control.start();

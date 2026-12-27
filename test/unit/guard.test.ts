@@ -140,7 +140,7 @@ it("rejects cancellations, revocation, exceptions, bad images, overlapping dialo
 
 it.runIf(process.platform === "win32")("compiles the Win32 helper without inspecting a desktop", () => {
   const program = join(process.env.SystemRoot!, "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
-  const compile = script.split("[GuardWindow]::Inspect")[0];
+  const compile = script.split("if ($env:PATA_HIT")[0];
   const result = execFileSync(program, ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", compile + "[GuardWindow].Name"],
     { windowsHide: true, timeout: 15000, encoding: "utf8" });
   expect(result.trim()).toBe("GuardWindow");

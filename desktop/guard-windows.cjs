@@ -60,6 +60,24 @@ public static class GuardWindow {
             GetWindowThreadProcessId(child, out owner) != 0 && owner == pid);
     }
 
+    public static object ForegroundHit(int x, int y) {
+        Require(SetThreadDpiAwarenessContext(new IntPtr(-4)) != IntPtr.Zero);
+        IntPtr window = GetForegroundWindow();
+        uint pid;
+        uint thread = GetWindowThreadProcessId(window, out pid);
+        Require(window != IntPtr.Zero && thread != 0 && pid != 0);
+        var gui = new Gui { size = Marshal.SizeOf(typeof(Gui)) };
+        Require(GetGUIThreadInfo(thread, ref gui) && gui.active == window &&
+            gui.capture == IntPtr.Zero && gui.menu == IntPtr.Zero && gui.move == IntPtr.Zero);
+        var point = new Point { x = x, y = y };
+        CheckChild(WindowFromPoint(point), window, pid);
+        Rect client;
+        Require(GetClientRect(window, out client) && ScreenToClient(window, ref point));
+        Require(point.x >= 0 && point.x < client.right && point.y >= 0 && point.y < client.bottom);
+        Require(GetForegroundWindow() == window);
+        return new { hwnd = window.ToInt64(), pid };
+    }
+
     public static object Inspect(int x, int y, int width, int height) {
         Require(SetThreadDpiAwarenessContext(new IntPtr(-4)) != IntPtr.Zero); // per-monitor v2
         StandardUser(GetCurrentProcess());
@@ -107,10 +125,14 @@ public static class GuardWindow {
     }
 }
 '@
-[GuardWindow]::Inspect([int]$env:PATA_X, [int]$env:PATA_Y, [int]$env:PATA_W, [int]$env:PATA_H) | ConvertTo-Json -Compress -Depth 3
+if ($env:PATA_HIT -eq '1') {
+    [GuardWindow]::ForegroundHit([int]$env:PATA_X, [int]$env:PATA_Y) | ConvertTo-Json -Compress
+} else {
+    [GuardWindow]::Inspect([int]$env:PATA_X, [int]$env:PATA_Y, [int]$env:PATA_W, [int]$env:PATA_H) | ConvertTo-Json -Compress -Depth 3
+}
 `;
 
-async function inspect(point) {
+async function read(point, hit) {
   const root = process.env.SystemRoot;
   if (process.platform !== "win32" || !root || !/^[a-z]:\\/i.test(root)) throw Error();
   const cwd = win32.join(root, "System32");
@@ -118,8 +140,8 @@ async function inspect(point) {
   const { x = 0, y = 0, width = 0, height = 0 } = point || {};
   const { stdout } = await promisify(execFile)(program, ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", script], {
     cwd, windowsHide: true, timeout: 10000, maxBuffer: 256 * 1024,
-    env: { ...process.env, PATA_X: String(x), PATA_Y: String(y), PATA_W: String(width), PATA_H: String(height) },
+    env: { ...process.env, PATA_HIT: hit ? "1" : "0", PATA_X: String(x), PATA_Y: String(y), PATA_W: String(width), PATA_H: String(height) },
   });
   return JSON.parse(stdout);
 }
-module.exports = { inspect, script };
+module.exports = { inspect: point => read(point,false), foregroundHit: point => read(point,true), script };

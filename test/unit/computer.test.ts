@@ -12,7 +12,7 @@ const win = (window_id: number, z_index: number, patch: Partial<Win> = {}): Win 
   is_on_screen: true, minimized: false, ...patch });
 const OWN = 999;
 
-function fixture({ platform = "win32" } = {}) {
+function fixture({ platform = "win32", foregroundHit }: {platform?: string, foregroundHit?: () => Promise<unknown>} = {}) {
   const state = {
     windows: [win(1, 5), win(2, 4), win(3, 1, { minimized: true, is_on_screen: false })],
     snapshot: 0, results: {} as Record<string, unknown>, state: {} as Args,
@@ -35,7 +35,7 @@ function fixture({ platform = "win32" } = {}) {
     capture: vi.fn(async (number: number) => ({ image: { mimeType: "image/png", data: "ZA==" }, width: 960, height: 540, display: { id: 11, number } })),
     point: vi.fn((_view, x: number, y: number) => ({ dip: { x, y }, native: { x: x * 2, y: y * 2 } })),
   };
-  const computer = createComputer({ driver, displays, ownPid: OWN, platform, settle: 0, ownTitle: "indicador" });
+  const computer = createComputer({ driver, displays, ownPid: OWN, platform, foregroundHit, settle: 0, ownTitle: "indicador" });
   const before = vi.fn();
   const run = (name: string, args: Args = {}, context: Args = {}) => {
     expect(validate(name, args)).toBeUndefined();
@@ -328,4 +328,21 @@ it("does not guess the active window when Linux cannot determine stacking order"
   expect((await run("list_windows")).details).not.toContain("na frente");
   await expect(run("screenshot")).rejects.toMatchObject({ code: "WINDOW_NOT_FOUND" });
   expect((await run("screenshot", { window: 2 })).image).toBeDefined();
+});
+
+it("requires a verified foreground client hit when a hidden host overlaps the screen", async () => {
+  const hit = vi.fn(async ():Promise<unknown> => ({pid:10, hwnd:1}));
+  const {run,state,inputs} = fixture({foregroundHit:hit});
+  state.windows.push(win(7,1,{pid:OWN}));
+  await run("screenshot",{display:1});
+  const click = () => run("click",{view:1,x:50,y:50,foreground:true});
+  for (const target of [{pid:OWN,hwnd:7},{pid:10,hwnd:7},{pid:20,hwnd:1},null]) {
+    hit.mockResolvedValueOnce(target);
+    await expect(click()).rejects.toMatchObject({code:"PROTECTED_WINDOW"});
+  }
+  hit.mockRejectedValueOnce(Error());
+  await expect(click()).rejects.toMatchObject({code:"PROTECTED_WINDOW"});
+  expect(inputs()).toEqual([]);
+  await expect(click()).resolves.toHaveProperty("view");
+  expect(hit).toHaveBeenCalledWith({x:100,y:100});
 });
