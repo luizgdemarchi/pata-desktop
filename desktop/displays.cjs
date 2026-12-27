@@ -25,6 +25,7 @@ function createDisplays({ screen, desktopCapturer }, platform = process.platform
     const center = { x: Math.round(x + width / 2), y: Math.round(y + height / 2) };
     const dip = platform === "darwin" ? center : screen.screenToDipPoint?.(center) ?? center;
     const nearest = screen.getDisplayNearestPoint(dip).id;
+    if (nearest == null) return undefined;
     return all().find(display => display.id === nearest)?.number;
   }
   async function capture(number) {
@@ -32,7 +33,7 @@ function createDisplays({ screen, desktopCapturer }, platform = process.platform
     if (!display) throw Object.assign(Error("Monitor não encontrado."), { code: "DISPLAY_NOT_FOUND" });
     const native = { width: display.bounds.width * display.scale, height: display.bounds.height * display.scale };
     const ratio = Math.min(1, LONG_EDGE / Math.max(native.width, native.height));
-    const sources = await desktopCapturer.getSources({ types: ["screen"], thumbnailSize:
+    const sources = await desktopCapturer.getSources({ ...(desktopCapturer.byId ? { displayId: display.id } : {}), types: ["screen"], thumbnailSize:
       { width: Math.round(native.width * ratio), height: Math.round(native.height * ratio) } });
     // Some Linux sessions omit display_id. Never guess between two monitors.
     const source = sources.find(item => item.display_id === String(display.id)) ??

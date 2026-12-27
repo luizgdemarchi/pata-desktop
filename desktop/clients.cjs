@@ -3,9 +3,9 @@ const { join } = require("node:path");
 
 // The AppImage mount changes on every launch. Keep the relay identity stable
 // across mounts and updates. Point clients at the current tray runtime.
-function connection({ root, resources, platform = process.platform, program = process.execPath }) {
+function connection({ root, resources, platform = process.platform, program = process.execPath, standalone = false }) {
   const packaged = join(resources, "relay.cjs");
-  const env = { ELECTRON_RUN_AS_NODE: "1" };
+  const env = standalone ? undefined : { ELECTRON_RUN_AS_NODE: "1" };
   if (platform !== "linux") return { command: program, args: [packaged, "desktop"], env };
   const relay = join(root, "relay.cjs");
   const code = fs.readFileSync(packaged);

@@ -13,6 +13,9 @@ on:
       - 'scripts/setup-desktop.mjs'
       - 'scripts/desktop-packages.json'
       - 'desktop/**'
+      - 'native/**'
+      - 'scripts/native-desktop.mjs'
+      - 'package*.json'
       - 'test/**'
       - 'integrations/texugueiro/relay.cjs'
 permissions:
@@ -23,14 +26,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [windows-2025, windows-11-arm, macos-15-intel, macos-arm64, ubuntu-24.04, ubuntu-24.04-arm]
+        runner: [windows-2025, windows-11-arm, macos-15-intel, macos-latest, ubuntu-24.04, ubuntu-24.04-arm]
 
-    # GitHub often has no free Apple Silicon machine and cancels the job. Unsigned
-    # packages are built on Intel. Signed tags still use the native machine.
-    runs-on: ${{ matrix.runner == 'macos-arm64' && (startsWith(github.ref, 'refs/tags/') && 'macos-latest' || 'macos-15-intel') || matrix.runner }}
-    env:
-      PATA_CROSS_MAC_ARM64: ${{ matrix.runner == 'macos-arm64' && !startsWith(github.ref, 'refs/tags/') }}
-    timeout-minutes: 25
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
         with:
@@ -38,123 +37,57 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - name: Install Windows test dependencies
-        if: runner.os == 'Windows'
-        run: npm ci --ignore-scripts
-      # These compile Windows helpers. Slow machines need them alone.
-      - name: Test Windows activity, window guard and speech helpers
-        if: runner.os == 'Windows'
-        run: npm test -- test/unit/activity.test.ts test/unit/guard.test.ts test/unit/voice.test.ts
-      - name: Run every other unit test on Windows
-        if: runner.os == 'Windows'
-        run: npm test -- --testTimeout=60000 --exclude test/unit/activity.test.ts --exclude test/unit/guard.test.ts --exclude test/unit/voice.test.ts
+      - run: npm ci --ignore-scripts
+      - run: npm run desktop:prepare
+      - run: rustup update stable
+      - name: Install Tauri and screen capture libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libpipewire-0.3-dev patchelf
       - run: node scripts/setup-desktop.mjs --stage
-      - name: Discover native MCP tools
-        if: env.PATA_CROSS_MAC_ARM64 != 'true'
-        id: mcp
-        continue-on-error: true
-        run: node desktop/probe.cjs
-      - run: npm ci --prefix desktop --ignore-scripts
-      - name: Build unsigned desktop installer
-        if: runner.os == 'Windows' && !startsWith(github.ref, 'refs/tags/v')
-        working-directory: desktop
+      - run: node desktop/probe.cjs
+      - run: node scripts/native-desktop.mjs --stage
+      - run: npm run test:native
+      - run: cargo test --locked --manifest-path native/Cargo.toml
+      - name: Test Windows helpers
+        if: runner.os == 'Windows'
+        run: npm test -- --testTimeout=60000
+      - name: Import Windows signing identity
+        if: runner.os == 'Windows' && startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          CERT: ${{ secrets.WIN_CSC_LINK }}
+          PASSWORD: ${{ secrets.WIN_CSC_PASSWORD }}
+        run: |
+          $path = Join-Path $env:RUNNER_TEMP 'pata.pfx'
+          [IO.File]::WriteAllBytes($path,[Convert]::FromBase64String($env:CERT))
+          $password = ConvertTo-SecureString $env:PASSWORD -AsPlainText -Force
+          $cert = Import-PfxCertificate -FilePath $path -CertStoreLocation Cert:\CurrentUser\My -Password $password
+          Remove-Item $path
+          if (!$cert.Thumbprint) { throw 'Certificado ausente' }
+          "PATA_THUMBPRINT=$($cert.Thumbprint)" >> $env:GITHUB_ENV
+      - name: Build Tauri installer
         env:
           COMMUNITY: ${{ inputs.community }}
+          APPLE_CERTIFICATE: ${{ runner.os == 'macOS' && startsWith(github.ref, 'refs/tags/v') && secrets.MAC_CSC_LINK || '' }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ runner.os == 'macOS' && startsWith(github.ref, 'refs/tags/v') && secrets.MAC_CSC_PASSWORD || '' }}
+        run: npm run build
+      - name: Verify macOS signature and disk image
+        if: runner.os == 'macOS'
+        run: |
+          app=native/desktop/target/release/bundle/macos/pata-desktop.app
+          codesign --verify --deep --strict "$app"
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then codesign -dv --verbose=4 "$app" 2>&1 | grep 'Authority=Developer ID Application'; fi
+          hdiutil verify desktop/dist/*.dmg
+      - name: Install Windows package
+        if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $arch = if ('${{ matrix.runner }}' -eq 'windows-11-arm') { 'arm64' } else { 'x64' }
-          $env:PATA_VERSION = (Get-Content package.json -Raw | ConvertFrom-Json).version
-          if ($env:COMMUNITY -eq 'true') {
-            node -e "const p=require('./package.json');p.pataAutoLocal=true;require('fs').writeFileSync('package.json',JSON.stringify(p))"
-            if ($LASTEXITCODE -ne 0) { exit 1 }
-          }
-          & .\node_modules\.bin\electron-builder.cmd --win nsis "--$arch" --publish never 2>&1 | Tee-Object -FilePath build.log
-          if ($LASTEXITCODE -ne 0) { exit 1 }
-          $app = Get-ChildItem dist -Recurse -Filter pata-desktop.exe | Select-Object -First 1
-          if (!$app) { throw 'pata-desktop.exe missing' }
-          node -e "const asar=require('@electron/asar');const pkg=JSON.parse(asar.extractFile(process.argv[1],'package.json'));asar.extractFile(process.argv[1],'pairing.cjs');if(process.env.COMMUNITY==='true' && pkg.pataAutoLocal!==true)throw Error('Modo local ausente')" (Join-Path $app.DirectoryName 'resources/app.asar')
-          if ($LASTEXITCODE -ne 0) { exit 1 }
-          $bytes = [IO.File]::ReadAllBytes($app.FullName)
-          $machine = [BitConverter]::ToUInt16($bytes, [BitConverter]::ToInt32($bytes,60)+4)
-          if (($arch -eq 'arm64' -and $machine -ne 0xAA64) -or ($arch -eq 'x64' -and $machine -ne 0x8664)) { throw 'Wrong architecture' }
-          if (!(Test-Path dist/*.exe)) {
-            $compiler = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
-            if (!(Test-Path $compiler)) { throw 'No Inno Setup' }
-            @"
-          [Setup]
-          AppName=pata-desktop
-          AppVersion=$env:PATA_VERSION
-          AppId=com.luizgdemarchi.pata
-          DefaultDirName={localappdata}\Programs\Pata
-          PrivilegesRequired=lowest
-          OutputDir=dist
-          OutputBaseFilename=Pata-$env:PATA_VERSION-win-$arch
-          UninstallDisplayIcon={app}\pata-desktop.exe
-          Compression=lzma/fast
-          [Files]
-          Source: "$($app.DirectoryName)\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
-          [Icons]
-          Name: "{userprograms}\pata-desktop"; Filename: "{app}\pata-desktop.exe"
-          "@ | Set-Content installer.iss
-            & $compiler installer.iss
-            if ($LASTEXITCODE -ne 0) { exit 1 }
-          }
-          $files = @(Get-ChildItem dist -File -Filter *.exe)
-          if ($files.Count -ne 1) { throw 'Expected one installer' }
-          $target = "Pata-$env:PATA_VERSION-Windows-$arch.exe"
-          if ($files[0].Name -ne $target) { Rename-Item $files[0].FullName $target }
-      - name: Package desktop application
-        if: runner.os != 'Windows' || startsWith(github.ref, 'refs/tags/v')
-        working-directory: desktop
-        run: node pack.cjs
-        env:
-          PATA_RELEASE: ${{ startsWith(github.ref, 'refs/tags/v') }}
-          CSC_LINK: ${{ startsWith(github.ref, 'refs/tags/v') && (runner.os == 'Windows' && secrets.WIN_CSC_LINK || runner.os == 'macOS' && secrets.MAC_CSC_LINK) || '' }}
-          CSC_KEY_PASSWORD: ${{ startsWith(github.ref, 'refs/tags/v') && (runner.os == 'Windows' && secrets.WIN_CSC_PASSWORD || runner.os == 'macOS' && secrets.MAC_CSC_PASSWORD) || '' }}
-      - name: Verify Apple Silicon application and driver
-        if: matrix.runner == 'macos-arm64'
-        run: |
-          app=desktop/dist/mac-arm64/pata-desktop.app
-          lipo "$app/Contents/MacOS/pata-desktop" -verify_arch arm64
-          lipo "$app/Contents/Resources/driver/$(cat "$app/Contents/Resources/driver/entry.txt")" -verify_arch arm64
-      - name: Ad hoc sign the community Apple Silicon bundle
-        if: env.PATA_CROSS_MAC_ARM64 == 'true'
-        run: |
-          app=desktop/dist/mac-arm64/pata-desktop.app
-          driver="$app/Contents/Resources/driver"
-          codesign --force --sign - "$driver/$(cat "$driver/entry.txt")"
-          codesign --force --deep --sign - "$app"
-      - name: Verify Apple Silicon signature
-        if: matrix.runner == 'macos-arm64'
-        run: |
-          app=desktop/dist/mac-arm64/pata-desktop.app
-          # Apple Silicon refuses to start code without at least an ad hoc signature.
-          if ! result=$(codesign --verify --strict --verbose=2 "$app" 2>&1); then
-            detail=$(printf '%s\n' "$result"; codesign -dvv "$app" 2>&1 | head -12)
-            echo "::error title=Assinatura::${detail//$'\n'/%0A}"
-            exit 1
-          fi
-      - name: Build disk image if only the application was produced
-        if: runner.os == 'macOS' && !startsWith(github.ref, 'refs/tags/v')
-        working-directory: desktop
-        run: |
-          arch=$(node -p 'process.arch')
-          if [[ "$PATA_CROSS_MAC_ARM64" == true ]]; then arch=arm64; fi
-          version=$(node -p "require('./package.json').version")
-          file="dist/Pata-$version-macOS-$arch.dmg"
-          app=$(find dist -name pata-desktop.app -prune -print -quit)
-          test -n "$app"
-          cpu=$arch
-          if [[ "$arch" == x64 ]]; then cpu=x86_64; fi
-          lipo "$app/Contents/MacOS/pata-desktop" -verify_arch "$cpu"
-          if [[ ! -f "$file" ]]; then
-            hdiutil create -volname pata-desktop -srcfolder "$app" -format UDZO "$file"
-          fi
-          hdiutil verify "$file"
-      - name: Require an installer for the target system
-        shell: bash
-        run: |
-          node -e "const ext = {win32:'.exe', darwin:'.dmg', linux:'.AppImage'}[process.platform]; if (!require('node:fs').readdirSync('desktop/dist').some(f => f.startsWith('Pata-') && f.endsWith(ext))) throw Error('Missing installer: ' + ext)"
+          $file = (Get-ChildItem desktop/dist/*.exe).FullName
+          if ($env:GITHUB_REF -like 'refs/tags/v*' -and (Get-AuthenticodeSignature $file).Status -ne 'Valid') { throw 'Assinatura ausente' }
+          $p = Start-Process $file -ArgumentList '/S',"/D=$pwd\desktop\dist\installed" -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw 'Falha ao instalar' }
       - uses: actions/upload-artifact@v4
         with:
           name: Pata-${{ matrix.runner }}
@@ -163,9 +96,6 @@ jobs:
             desktop/dist/*.exe
             desktop/dist/*.AppImage
             desktop/dist/*.dmg
-            desktop/dist/*.zip
-            desktop/dist/latest-*.yml
-            desktop/dist/*.blockmap
       - name: Build GTK test windows for a private X11 session
         if: runner.os == 'Linux'
         run: |
@@ -173,10 +103,10 @@ jobs:
           sudo apt-get install -y --no-install-recommends xvfb xauth openbox xdotool xclip at-spi2-core libgtk-3-dev
           cc test/e2e/linux/target.c -o pata-gtk $(pkg-config --cflags --libs gtk+-3.0)
           desktop/dist/*.AppImage --appimage-extract > /dev/null
-          test -x squashfs-root/pata-desktop
+          test -x squashfs-root/AppRun
       - name: Verify packaged tray and default permissions
         if: runner.os == 'Linux'
-        run: timeout 90s xvfb-run -a node test/e2e/installed.cjs
+        run: timeout 90s xvfb-run -a dbus-run-session -- node test/e2e/installed.cjs
       - name: Verify Linux background and foreground input through the packaged tray
         if: runner.os == 'Linux'
         id: linux
@@ -221,6 +151,3 @@ jobs:
         env:
           FAILED_CHECKS: ${{ steps.native.outputs.failed }}
         run: Add-Content $env:GITHUB_STEP_SUMMARY "Falhas do controle nativo · $env:FAILED_CHECKS"
-      - name: Require successful native MCP discovery
-        if: env.PATA_CROSS_MAC_ARM64 != 'true' && steps.mcp.outcome != 'success'
-        run: node -e "process.exit(1)"

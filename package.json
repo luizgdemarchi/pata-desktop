@@ -7,10 +7,15 @@
   "description": "Testes e scripts do pata-desktop. O aplicativo fica em desktop/.",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "desktop:prepare": "npm ci --prefix native/service --ignore-scripts",
+    "start": "node scripts/native-desktop.mjs --dev",
+    "build": "node scripts/native-desktop.mjs",
+    "test:native": "node --test native/tests/*.test.cjs"
   },
   "devDependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
+    "@tauri-apps/cli": "^2.13.1",
     "@types/node": "*",
     "typescript": "^5",
     "vitest": "^5.1.0"

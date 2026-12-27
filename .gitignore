@@ -9,3 +9,6 @@ desktop/updates-enabled
 /native/target/
 /native/app/target/
 /native/app/gen/
+/native/desktop/target/
+/native/desktop/runtime/
+/native/desktop/gen/
