@@ -1,0 +1,11 @@
+body { background:#141719; color:#f8f7ee; margin:0; padding:28px; font:16px system-ui; height:100vh; box-sizing:border-box; display:flex; flex-direction:column; gap:14px }
+header { font-weight:900; letter-spacing:.1em; color:#ffa64a }
+small { font-weight:500; margin-left:8px }
+h1,p { margin:0 }
+h1 { font-size:24px }
+p { color:#c8cacc }
+main { flex:1; overflow:auto; white-space:pre-wrap; font:14px monospace }
+img { max-width:100%; cursor:zoom-in }
+img.full { max-width:none; cursor:zoom-out }
+button { border:none; cursor:pointer; border-radius:8px; font:inherit; font-weight:650; padding:12px 20px; background:#343a40; color:white }
+#allow { float:right; background:#ffa64a; color:#131517 }

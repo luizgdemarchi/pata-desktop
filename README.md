@@ -117,3 +117,7 @@ Antes de publicar, sincronize a versão nos [manifestos](test/unit/version.test.
 ## Licença
 
 [MIT](LICENSE)
+
+## Desenvolvimento experimental
+
+A [versão Rust e Tauri](native/README.md) permite testar a observação de janelas com revisão local. A distribuição estável continua em Electron.
