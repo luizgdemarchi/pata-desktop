@@ -100,27 +100,17 @@ jobs:
           sha256sum -c SHA256SUMS
           test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
           cat > ../notes.md <<NOTES
-          ### Toca · novos ícones e painel de voz
+          ### Pata Desktop 0.7.0 · Rust e Tauri
 
-          O texugo identifica o Pata no aplicativo e nos plugins. Na bandeja, duas barras indicam acesso pausado e um ponto indica acesso liberado.
-
-          No Windows, o painel de voz acompanha o tema claro ou escuro ao abrir. Ele mostra o estado do microfone e a permissão de controle local separadamente. O botão **Parar tudo** fica visível mesmo ao rolar o histórico. [Veja o painel](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/marca/capturas/voz/folha.png).
-
-          ### Voz ao vivo no Windows
-
-          Escolha **Voz ao vivo · comandos locais** na bandeja para falar comandos em sequência e ver as respostas no painel flutuante. No modo Livre com controle local autorizado, os comandos de abertura da Calculadora, do Bloco de Notas e do Explorador dispensam confirmação adicional.
-
-          Para pedidos livres, escolha **Conversa com IA** e informe ao agente MCP local pareado o código do painel. O agente recebe a transcrição e pode enviá-la ao provedor de IA. Qualquer pessoa próxima pode falar comandos. A leitura das respostas é opcional. Fechar o painel da conversa pausa o controle local.
-
-          É necessário reconhecimento local pt-BR e, para conversar com a IA, suporte a ditado e um cliente que mantenha a conversa ativa. O fluxo de áudio foi testado por simulação. [Como usar a voz](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/README.md#voz-ao-vivo-no-windows).
+          O Pata agora usa Tauri no lugar do Electron. O instalador inclui o Node.js que executa o serviço MCP. A janela de controle só abre quando você escolhe **Abrir Pata** na bandeja ou precisa responder a um pedido.
 
           ### Como atualizar
 
-          1. A partir da 0.4.1, use **Verificar atualizações** na bandeja. Em versões anteriores, escolha **Sair** e instale o pacote da sua arquitetura.
-          2. No Linux, abra o AppImage antes do cliente. Para usar Claude Code ou Codex sem instalar Node.js à parte, substitua o comando anterior pelo de **Conectar um cliente** na bandeja. O plugin separado continua exigindo Node.js.
-          3. No Texugueiro, atualize o plugin e abra uma conversa nova. No Linux, autorize **Tela, mouse e teclado** na bandeja por dez minutos e faça o [teste com um editor](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/README.md#primeiro-teste-no-linux).
+          1. Escolha **Parar tudo** e **Sair** na versão anterior. Baixe o instalador do seu sistema e arquitetura.
+          2. Abra o Pata e escolha **Abrir Pata** na bandeja. Se usava os comandos gerados para Claude Code ou Codex, substitua a configuração antiga pela de **Conectar um cliente**. Confira o código se houver novo pedido de pareamento.
+          3. No Texugueiro, atualize o plugin e abra uma conversa nova. No Linux, abra o AppImage antes do cliente. O Linux precisa de WebKitGTK 4.1, GTK 3, AppIndicator e PipeWire.
 
-          Se você vem da série 0.4, siga as [instruções de migração](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/README.md#atualizar-da-versão-04). A extensão do Chrome e a lista de domínios bloqueados foram removidas na 0.5.0.
+          No pacote comunitário para Windows, o modo Livre libera automaticamente o controle local para clientes pareados quando o aplicativo inicia. No macOS e no Linux, autorize o acesso por dez minutos. Para interromper, escolha **Parar tudo**.
 
           ### Limites
 

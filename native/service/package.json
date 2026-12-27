@@ -1,1 +1,1 @@
-{"name":"pata-service","version":"0.6.1","private":true,"dependencies":{"jpeg-js":"^0.4.4","node-screenshots":"^0.2.10","pngjs":"^7.0.0"}}
+{"name":"pata-service","version":"0.7.0","private":true,"dependencies":{"jpeg-js":"^0.4.4","node-screenshots":"^0.2.10","pngjs":"^7.0.0"}}
