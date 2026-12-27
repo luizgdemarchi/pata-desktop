@@ -11,47 +11,37 @@ const assert = require("node:assert/strict");
 
 assert.equal(process.env.GITHUB_ACTIONS, "true", "Este teste usa o mouse e o teclado. Rode apenas no CI.");
 
-function packaged() {
-  const { globSync } = require("node:fs");
-  const pattern = { win32: "desktop/dist/win*-unpacked/pata-desktop.exe", linux: "squashfs-root/pata-desktop" }[process.platform];
-  const [program] = globSync(pattern);
-  assert.ok(program, "Aplicativo empacotado ausente");
-  const resources = join(program, "..", "resources");
-  for (const asset of ["icons/pausado.png", "icons/liberado.png", "icons/icon-128.png",
-    "marca/tokens.css", "marca/fontes/BarlowCondensed-Bold.woff2", "marca/logo/app.svg",
-    "marca/logo/ouvir.svg", "marca/logo/parar.svg", "marca/logo/historico.svg",
-    "marca/logo/executar.svg", "marca/logo/falar.svg", "marca/logo/conversa.svg"]) {
-    assert.ok(readFileSync(join(resources, asset)).length, "Recurso ausente: " + asset);
+function installation(auto) {
+  const {cpSync,globSync} = require("node:fs");
+  const windows = process.platform === "win32";
+  const original = windows ? "desktop/dist/installed" : "squashfs-root";
+  let directory = resolve(original);
+  if (auto) {
+    directory = mkdtempSync(join(tmpdir(),"pata-app-"));
+    cpSync(original,directory,{recursive:true,verbatimSymlinks:true});
   }
-  return resolve(program);
-}
-// Community installers carry this flag. Development builds don't, so the test
-// changes a copy of the package instead of opening a door in the product.
-async function continuous(program) {
-  const asar = require(resolve("desktop/node_modules/@electron/asar"));
-  const { cpSync, renameSync } = require("node:fs");
-  const { basename, dirname } = require("node:path");
-  const root = mkdtempSync(join(tmpdir(), "pata-app-"));
-  cpSync(dirname(program), root, { recursive: true, verbatimSymlinks: true });
-  const archive = join(root, "resources", "app.asar"), code = join(root, "app-code");
-  asar.extractAll(archive, code);
-  const manifest = JSON.parse(readFileSync(join(code, "package.json"), "utf8"));
-  writeFileSync(join(code, "package.json"), JSON.stringify({ ...manifest, pataAutoLocal: true }));
-  await asar.createPackage(code, archive + ".new");
-  renameSync(archive + ".new", archive);
-  return join(root, basename(program));
+  const program = join(directory,windows ? "pata-desktop.exe" : "AppRun");
+  const [entry] = globSync("**/runtime/start.cjs",{cwd:directory});
+  assert.ok(entry && existsSync(program),"Aplicativo Tauri ausente");
+  const resources = resolve(directory,entry,"..");
+  const node = join(resources,windows ? "node.exe" : "node");
+  for (const asset of ["driver/entry.txt","relay.cjs","desktop/broker.cjs","desktop/pairing.cjs"])
+    assert.ok(readFileSync(join(resources,asset)).length,"Recurso ausente: "+asset);
+  assert.ok(existsSync(node));
+  const manifest = join(resources,"desktop/package.json");
+  if (auto) writeFileSync(manifest,JSON.stringify({...JSON.parse(readFileSync(manifest)),pataAutoLocal:true}));
+  return {program,resources,node};
 }
 
 async function open({ auto }) {
-  const program = auto ? await continuous(packaged()) : packaged();
-  const resources = join(program, "..", "resources");
+  const {program,resources,node} = installation(auto);
   // Windows applications read the real profile, so only Linux gets another home.
   const home = process.platform === "win32" ? homedir() : mkdtempSync(join(tmpdir(), "pata-home-"));
   const root = join(home, ".pata");
   mkdirSync(root, { mode: 0o700 }); // Never replace an existing profile.
   mkdirSync(join(root, "clients"), { recursive: true, mode: 0o700 });
   // Exercise the stable Linux runtime link and the actual tray command.
-  const config = require("../../desktop/clients.cjs").clients({ root, resources, program })[2];
+  const config = require("../../desktop/clients.cjs").clients({ root, resources, program:node })[2];
   const server = JSON.parse(config.text).mcpServers["pata-desktop"];
   const relay = server.args[0];
   const keys = generateKeyPairSync("ed25519");
@@ -59,7 +49,7 @@ async function open({ auto }) {
   writeFileSync(join(root, "clients", "local-" + id + ".pem"), keys.privateKey.export({ type: "pkcs8", format: "pem" }), { mode: 0o600 });
   writeFileSync(join(root, "trusted-local.pub"), keys.publicKey.export({ type: "spki", format: "der" }).toString("base64"));
   const env = { ...process.env, HOME: home, SSH_CONNECTION: "" };
-  const app = spawn(program, process.platform === "linux" ? ["--no-sandbox"] : [], { env, stdio: "inherit" });
+  const app = spawn(program, [], { env, stdio: "inherit" });
   for (let i = 0; i < 200 && !existsSync(join(root, "session.json")); i++) {
     assert.equal(app.exitCode, null, "O aplicativo fechou ao iniciar");
     await delay(150);

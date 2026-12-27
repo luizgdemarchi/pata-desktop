@@ -96,7 +96,7 @@ A lista de domínios bloqueados fazia parte da extensão e deixou de existir. O 
 
 ## Desenvolvimento
 
-Com Node.js 24 e npm, na raiz do projeto:
+Instale Node.js 24, Rust estável e os [pré-requisitos do Tauri 2](https://v2.tauri.app/start/prerequisites/). No Linux, instale também o PipeWire e os pacotes `squashfs-tools` e `desktop-file-utils`. Execute na raiz do projeto.
 
 ```sh
 npm ci
@@ -104,16 +104,20 @@ npm run typecheck
 npm test
 node scripts/setup-desktop.mjs --stage
 node desktop/probe.cjs
-npm ci --prefix desktop
-npm start --prefix desktop
+npm run desktop:prepare
+npm start
 ```
 
 `setup-desktop.mjs` baixa o [Cua Driver](https://github.com/trycua/cua), confere o SHA-256 fixado em [desktop-packages.json](scripts/desktop-packages.json) e o coloca em `desktop/driver`. `probe.cjs` confirma que o driver oferece tudo o que o aplicativo usa.
 
-O aplicativo fica em [desktop](desktop) e os plugins em [integrations](integrations). Os testes em [test/e2e](test/e2e) usam o mouse e o teclado de verdade. Por isso só rodam no GitHub Actions, em máquinas descartáveis com Windows x64, Windows ARM64 e Linux.
+Use `npm run build` para gerar o instalador em `desktop/dist`. A interface e a bandeja ficam em [native/desktop](native/desktop), o serviço local em [native/service](native/service), as regras de controle em [desktop](desktop) e os plugins em [integrations](integrations). Os testes em [test/e2e](test/e2e) usam o mouse e o teclado de verdade. Por isso só rodam no GitHub Actions, em máquinas descartáveis com Windows x64, Windows ARM64 e Linux.
 
 Antes de publicar, sincronize a versão nos [manifestos](test/unit/version.test.ts) e confira [como distribuir](docs/pata.md#distribuição).
 
 ## Licença
 
 [MIT](LICENSE)
+
+## Migração para Tauri
+
+O aplicativo usa Tauri e inclui o Node.js que executa o serviço MCP. O [Pata Preview](native/README.md) é um protótipo independente, limitado à observação. Para migrar, saia da versão anterior e atualize os comandos de conexão criados pela bandeja.

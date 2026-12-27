@@ -1,5 +1,5 @@
 // Downloads the pinned native driver, checks its SHA-256 and stages it in
-// desktop/driver for electron-builder. The installers carry it. Nobody else
+// desktop/driver for Tauri. The installers carry it. Nobody else
 // needs to run this script.
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";

@@ -50,7 +50,7 @@ const effects = {
 
 // One per authenticated connection. Views, window numbers and the native
 // process are never shared between clients.
-function createComputer({ driver, displays, ownPid = process.pid, platform = process.platform, settle = 400, ownTitle }) {
+function createComputer({ driver, displays, ownPid = process.pid, platform = process.platform, settle = 400, ownTitle, foregroundHit }) {
   const views = new Map();
   let lastView = 0, known;
 
@@ -141,9 +141,18 @@ function createComputer({ driver, displays, ownPid = process.pid, platform = pro
   async function ownSurface(point) {
     const { own, front } = await windows();
     const covering = own.filter(item => item.visible && item.title !== ownTitle);
-    if (point ? covering.some(({ bounds: b }) => point.x >= b.x && point.y >= b.y && point.x < b.x + b.width && point.y < b.y + b.height)
-      : covering.some(item => !front || item.order > front.order))
-      refuse("PROTECTED_WINDOW", "Há uma janela do pata-desktop neste ponto. Só a pessoa pode responder a ela.");
+    const blocked = point ? covering.some(({ bounds: b }) => point.x >= b.x && point.y >= b.y && point.x < b.x + b.width && point.y < b.y + b.height)
+      : covering.some(item => !front || item.order > front.order);
+    if (!blocked) return;
+    // Windows can report an invisible native host behind another app. Only
+    // accept a verified hit inside the focused external window's client area.
+    if (point && platform === "win32" && front && foregroundHit) {
+      try {
+        const hit = await foregroundHit(point);
+        if (hit?.pid === front.pid && hit.hwnd === front.id && hit.pid !== ownPid) return;
+      } catch { /* Unknown or changing target stays blocked. */ }
+    }
+    refuse("PROTECTED_WINDOW", "Há uma janela do pata-desktop neste ponto. Só a pessoa pode responder a ela.");
   }
 
   // Maps a validated tool call to one native request.

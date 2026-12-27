@@ -8,13 +8,13 @@ Se já usa o pata-desktop, escolha **Parar tudo** e **Sair** antes de instalar. 
 | --- | --- |
 | Windows | Execute o `.exe` na mesma conta que usa o agente. |
 | macOS | Abra o `.dmg`, copie o aplicativo para Aplicativos e abra-o. Autorize Gravação da Tela e Acessibilidade em Privacidade e Segurança. |
-| Linux | Dê permissão de execução ao `.AppImage` e abra-o na sua sessão gráfica. Prefira X11. No Wayland, captura, entrada e atalhos dependem do compositor. |
+| Linux | Dê permissão de execução ao `.AppImage` e abra-o na sua sessão gráfica. Use uma distribuição com WebKitGTK 4.1, GTK 3, AppIndicator e PipeWire. Prefira X11. No Wayland, captura, entrada e atalhos dependem do compositor. |
 
 O instalador traz tudo o que o controle do computador usa. Você não precisa de Python nem de extensão do navegador.
 
 ## Conectar o agente
 
-Abra o pata-desktop antes de continuar.
+Abra o pata-desktop antes de continuar. Na bandeja, use **Abrir Pata** para acessar os controles. Se usava comandos gerados pela versão Electron, substitua-os pelos novos comandos e confira o código de pareamento novamente. Os plugins mantêm a mesma configuração.
 
 **Texugueiro.** Em **Extensões → Instalar do GitHub**, cole o endereço abaixo, clique em **Buscar pacotes** e instale **pata**. O plugin requer Node.js 24.
 

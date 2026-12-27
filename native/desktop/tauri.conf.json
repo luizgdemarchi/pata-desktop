@@ -1,0 +1,18 @@
+{
+  "productName": "pata-desktop",
+  "identifier": "com.luizgdemarchi.pata",
+  "version": "../../desktop/package.json",
+  "build": { "frontendDist": "ui" },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [{ "title":"Pata Desktop","width":680,"height":720,"minWidth":400,"minHeight":420,"dragDropEnabled":false }],
+    "security": {"csp":"default-src 'self'; img-src 'self' data:; connect-src ipc: http://ipc.localhost; object-src 'none'; frame-src 'none'"}
+  },
+  "bundle": {
+    "active":true,
+    "resources":{"runtime/":"runtime/"},
+    "icon":["../../desktop/build/linux/32x32.png","../../desktop/build/linux/128x128.png","../../desktop/build/linux/256x256.png","../../desktop/build/linux/512x512.png","../../desktop/build/icon.ico","../../desktop/build/icon.icns"],
+    "category":"Productivity",
+    "linux":{"appimage":{"bundleMediaFramework":false}}
+  }
+}

@@ -1,0 +1,30 @@
+:root {color-scheme:dark; font:15px system-ui;color:#f7f6f1;background:#141618}
+* {box-sizing:border-box}
+body {margin:0}
+header,footer {display:flex;align-items:center;gap:12px}
+header {position:sticky;top:0;background:#141618;padding:16px 24px;border-bottom:1px solid #343638}
+img {width:36px}
+strong {font-size:22px}
+small,p {color:#c4c7cc}
+main {max-width:780px;margin:auto;padding:22px}
+h1,h2 {margin:0;font-size:22px}
+p {white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0}
+button,summary {cursor:pointer;color:inherit;font:inherit;text-align:left;background:none;border:0;border-radius:9px;padding:12px}
+button:hover:enabled,summary:hover {background:#34383c}
+button:disabled {cursor:default;color:#9b9da1}
+button:focus-visible,summary:focus-visible {outline:2px solid #ffb14f}
+#stop,#yes {margin-left:auto;background:#ffb14f;color:#151515;font-weight:700;padding:11px 18px}
+#stop:hover,#yes:hover {background:#ffc77d}
+#status,nav,#voice {border-radius:16px;background:#202326;padding:12px;margin-bottom:18px}
+#status,#voice {padding:20px}
+#status.active {border-left:5px solid #ffb14f}
+nav button {display:block;width:100%;overflow-wrap:anywhere}
+[aria-pressed]::before {content:"○";padding-right:10px}
+[aria-pressed=true]::before {content:"●";color:#ffb14f}
+details {padding-left:6px}
+details[open] {background:#181a1c;padding:6px 12px;border-radius:10px}
+hr {border:0;border-top:1px solid #37393c}
+dialog {width:min(92%,540px);border:1px solid #53575a;border-radius:16px;background:#202326;color:inherit;padding:24px}
+dialog::backdrop {background:#000a}
+input {padding:12px;width:100%}
+footer {margin-top:18px}
