@@ -12,7 +12,6 @@ const {createComputer} = require("./desktop/computer.cjs");
 const {createDisplays} = require("./desktop/displays.cjs");
 const {createDelta} = require("./desktop/feedback-delta.cjs");
 const {clients} = require("./desktop/clients.cjs");
-const {checkUpdates} = require("./desktop/check-updates.cjs");
 const {version, pataAutoLocal} = require("./desktop/package.json");
 const images = require("./images.cjs");
 const autoLocal = pataAutoLocal === true;
@@ -75,6 +74,7 @@ function peerItems(source) {
     ...(paired ? [{label:"Revogar acesso "+name,click:()=>control.forget(source)}] : []),
   ];
 }
+const updateItem = require("./updates.cjs").updates({version,autoLocal,ask,pause,close,changed});
 function changed() {
   if (!ready || closing) return;
   actions = [];
@@ -85,15 +85,12 @@ function changed() {
     return rest;
   }
   const items = [
-    {label:"Conectar um cliente",submenu:clients({root,resources,standalone:true}).map(({name,detail,text}) =>
+    {label:"Conectar um cliente",submenu:clients({root,resources}).map(({name,detail,text}) =>
       ({label:name,click:()=>ask({message:name,detail:detail+"\n\n"+text,copy:text})}))},
     ...peerItems("local"),...peerItems("remote"),...settings.items(),
     {label:"Histórico local",submenu:[...control.history().slice(-15).reverse().map(({time,event}) =>
       ({label:new Date(time).toLocaleString()+" · "+event,enabled:false})),{label:"Limpar histórico",click:()=>control.clear()}]},
-    {label:"Verificar atualizações",async click(){
-      const next = await checkUpdates({version,autoLocal});
-      await ask(next ? {message:"Versão "+next.version+" disponível",detail:next.url,copy:next.url} : {message:"O Pata está atualizado."});
-    }},
+    updateItem(),
   ];
   send({revision:++revision,version,status:settings.status(),mode:settings.modeName(),shortcut,
     active:["local/desktop","remote/desktop"].some(control.allowed),items:items.map(describe),

@@ -1,6 +1,6 @@
 # Pata Preview
 
-Versão de teste para a migração do Pata. O executável é um servidor MCP local por stdio com uma janela de revisão Tauri. O aplicativo Electron continua sendo a distribuição estável.
+Versão de teste para a migração do Pata. O executável é um servidor MCP local por stdio com uma janela de revisão Tauri. Para instalar a versão completa, siga o [guia do aplicativo Tauri](../README.md#desenvolvimento).
 
 ## Compilar
 
@@ -38,9 +38,3 @@ Use apenas um cliente local de confiança. Esta instância não lê o pareamento
 4. Deixe um pedido sem resposta por 60 segundos e verifique a recusa. Fechar a janela encerra o servidor.
 
 Os dois pedidos de autorização expiram separadamente. A captura usa um processo novo por operação. Nenhuma imagem é gravada em arquivo pelo núcleo. A saída é sempre uma imagem PNG completa, sem árvore de acessibilidade.
-
-## Antes de substituir o Electron
-
-Faltam a integração com o pareamento existente, os controles da bandeja, bloqueio na suspensão, parada global, operações de entrada, capturas de monitor, recortes incrementais, voz, atualizações e instaladores. Mantenha o Preview separado da distribuição estável até testar essas funções.
-
-Para comparar desempenho, use a mesma máquina, janela e resolução. Meça a memória da árvore inteira após 60 segundos em repouso, o tempo até a primeira resposta MCP e a duração de 30 capturas, separando o tempo de revisão humana. Compare os instaladores da mesma arquitetura quando disponíveis.

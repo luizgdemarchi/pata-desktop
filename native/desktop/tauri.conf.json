@@ -11,7 +11,7 @@
   "bundle": {
     "active":true,
     "resources":{"runtime/":"runtime/"},
-    "icon":["../app/icon.png","../../desktop/build/icon.ico","../../desktop/build/icon.icns"],
+    "icon":["../../desktop/build/linux/32x32.png","../../desktop/build/linux/128x128.png","../../desktop/build/linux/256x256.png","../../desktop/build/linux/512x512.png","../../desktop/build/icon.ico","../../desktop/build/icon.icns"],
     "category":"Productivity",
     "linux":{"appimage":{"bundleMediaFramework":false}}
   }

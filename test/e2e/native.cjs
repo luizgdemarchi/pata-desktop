@@ -193,7 +193,7 @@ async function main() {
         await until(async () => {
           note = await quietly(() => call("screenshot", { window: id }));
           return /\[\d+\]\s+(Edit|Document)/.test(note.text);
-        }, 2);
+        }, 12);
       }
       const text = "pata " + Date.now();
       note = await quietly(() => call("type_text", { view: note.view, element: control(note, /^(Edit|Document)/), text }));

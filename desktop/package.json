@@ -3,68 +3,9 @@
   "version": "0.6.1",
   "description": "Controle nativo do computador para agentes de IA",
   "author": "Luiz Gabriel De Marchi Nascimento",
-  "main": "main.cjs",
   "private": true,
-  "dependencies": {
-    "electron-updater": "^6.6.2"
-  },
-  "devDependencies": {
-    "electron": "44.11.1",
-    "electron-builder": "^26.0.12"
-  },
-  "build": {
-    "appId": "com.luizgdemarchi.pata",
-    "productName": "pata-desktop",
-    "files": [
-      "*.cjs",
-      "package.json"
-    ],
-    "extraResources": [
-      {
-        "from": "icons",
-        "to": "icons"
-      },
-      {
-        "from": "../integrations/texugueiro/relay.cjs",
-        "to": "relay.cjs"
-      },
-      {
-        "from": "driver",
-        "to": "driver"
-      },
-      {
-        "from": "../marca",
-        "to": "marca",
-        "filter": [
-          "tokens.css",
-          "logo/*.svg",
-          "fontes/BarlowCondensed-Bold.woff2",
-          "fontes/OFL-BarlowCondensed.txt"
-        ]
-      }
-    ],
-    "publish": {
-      "provider": "github",
-      "owner": "luizgdemarchi",
-      "repo": "pata-desktop"
-    },
-    "artifactName": "Pata-${version}-${os}-${arch}.${ext}",
-    "win": {
-      "target": "nsis",
-      "icon": "build/icon.ico"
-    },
-    "mac": {
-      "target": [
-        "dmg",
-        "zip"
-      ],
-      "category": "public.app-category.productivity",
-      "icon": "build/icon.icns"
-    },
-    "linux": {
-      "target": "AppImage",
-      "category": "Utility",
-      "icon": "build/linux"
-    }
+  "scripts": {
+    "start": "npm --prefix .. start",
+    "build": "npm --prefix .. run build"
   }
 }

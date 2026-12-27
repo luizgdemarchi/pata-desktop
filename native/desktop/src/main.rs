@@ -30,7 +30,21 @@ fn state(service: tauri::State<Service>, revision: u64) -> Option<Value> {
 }
 
 #[tauri::command]
-fn dispatch(service: tauri::State<Service>, event: Value) -> Result<(), String> {
+fn dispatch(
+    window: tauri::WebviewWindow,
+    service: tauri::State<Service>,
+    event: Value,
+) -> Result<(), String> {
+    // Give the original application focus again before the protected-mode
+    // guard checks the window and hit target a second time.
+    if event["type"] == "answer" && event["allow"] == true {
+        let current = service.latest.lock().map_err(|_| "Serviço indisponível")?;
+        if current["prompt"]["id"] == event["id"]
+            && current["prompt"]["title"] == "pata-desktop · Protegido"
+        {
+            window.hide().map_err(|e| e.to_string())?;
+        }
+    }
     service.send(event)
 }
 

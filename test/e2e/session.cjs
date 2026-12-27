@@ -41,7 +41,7 @@ async function open({ auto }) {
   mkdirSync(root, { mode: 0o700 }); // Never replace an existing profile.
   mkdirSync(join(root, "clients"), { recursive: true, mode: 0o700 });
   // Exercise the stable Linux runtime link and the actual tray command.
-  const config = require("../../desktop/clients.cjs").clients({ root, resources, program:node, standalone:true })[2];
+  const config = require("../../desktop/clients.cjs").clients({ root, resources, program:node })[2];
   const server = JSON.parse(config.text).mcpServers["pata-desktop"];
   const relay = server.args[0];
   const keys = generateKeyPairSync("ed25519");

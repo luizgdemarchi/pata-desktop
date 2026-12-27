@@ -49,7 +49,7 @@ Assistente e Protegido exigem pelo menos uma máscara ou a confirmação de **Pe
 
 **Capturas incrementais** envia só o que mudou desde a última imagem da mesma conexão. O agente pode receber “Sem alterações” ou um recorte com a posição dele na imagem completa. A pausa, a troca de conexão, uma mudança de tamanho ou 30 segundos sem nova imagem trazem de volta a imagem completa.
 
-**Indicador de ações** mostra um anel com “IA” quando o agente usa o mouse ou o teclado de verdade. Ações em segundo plano não mostram o anel. As duas opções começam desligadas.
+**Indicador de ações** sinaliza atividade na bandeja quando o agente usa o mouse ou o teclado em primeiro plano. As duas opções começam desligadas.
 
 ### Parar e consultar o acesso
 
@@ -95,7 +95,7 @@ Selecione o modo Livre no destino. Importe o plugin remoto, inicie uma conexão,
 
 ## Distribuição
 
-O instalador inclui o Electron, o [Cua Driver](https://github.com/trycua/cua) da mesma arquitetura e o conector. O driver é baixado durante a compilação e conferido por SHA-256.
+O instalador inclui a interface Tauri, um runtime Node.js local, o [Cua Driver](https://github.com/trycua/cua) da mesma arquitetura e o conector. O driver é baixado durante a compilação e conferido por SHA-256.
 
 A versão comunitária usa assinatura de procedência do GitHub Actions com Sigstore. Para conferir um instalador antes de abrir, baixe também o arquivo `provenance.json` da mesma versão. Na pasta dos dois arquivos, use o GitHub CLI com suporte a `gh attestation verify`. Substitua o nome do instalador e o texto COMMIT pelo SHA completo que você conferiu no histórico da versão.
 
@@ -105,6 +105,6 @@ gh attestation verify Pata-0.6.1-Windows-x64.exe --bundle provenance.json --repo
 
 Prossiga somente se a verificação passar. O atestado vincula o conteúdo ao fluxo, ao repositório e ao commit. Ele não garante que o código esteja livre de falhas. A versão comunitária não tem Authenticode nem notarização Apple.
 
-**Verificar atualizações** baixa a próxima versão estável da edição comunitária, confere tamanho e SHA-256 fornecidos pela API do GitHub e abre o instalador ou substitui o AppImage. Essa conferência depende do GitHub. Para verificar também o atestado Sigstore antes de executar, use o procedimento manual acima.
+Na edição comunitária, **Verificar atualizações** mostra o link para a instalação manual. Para versões estáveis assinadas com a tag v, o Pata baixa a próxima versão depois da confirmação, confere tamanho e SHA-256 fornecidos pela API do GitHub e abre o instalador ou substitui o AppImage. Essa conferência depende do GitHub. Para verificar também o atestado Sigstore antes de executar, use o procedimento manual acima.
 
 Para publicar, execute `community.yml` na main com a versão dos manifestos. Ele testa o código, opera aplicativos reais no Windows x64 e ARM64, empacota seis instaladores, assina, verifica a procedência e testa a rejeição de uma cópia alterada. O fluxo separado `release.yml`, para tags `v`, exige os certificados nativos. Use apenas um fluxo por versão.

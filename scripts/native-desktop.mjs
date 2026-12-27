@@ -20,7 +20,7 @@ if (!/^\d+\.\d+\.\d+(-beta\.\d+)?$/.test(version)) throw Error("Versão inválid
 rmSync(runtime,{recursive:true,force:true});
 mkdirSync(join(runtime,"desktop"),{recursive:true});
 for (const name of readdirSync(desktop)) {
-  if (name.endsWith(".cjs") && !["main.cjs","panel-preload.cjs","pack.cjs","probe.cjs"].includes(name))
+  if (name.endsWith(".cjs") && !["live-panel.cjs","panel-preload.cjs","probe.cjs"].includes(name))
     copyFileSync(join(desktop,name),join(runtime,"desktop",name));
 }
 writeFileSync(join(runtime,"desktop","package.json"),JSON.stringify({
@@ -37,7 +37,11 @@ copyFileSync(process.execPath,node);
 chmodSync(node,0o755);
 if(process.argv.includes("--stage")) process.exit(0);
 const dev = process.argv.includes("--dev");
-const bundle = {win32:"nsis",linux:"appimage",darwin:"dmg"}[process.platform];
+const bundle = {win32:"nsis",linux:"appimage",darwin:"app"}[process.platform];
+if (process.platform === "linux") {
+  process.env.NO_STRIP = "true";
+  process.env.APPIMAGE_EXTRACT_AND_RUN = "1";
+}
 const config = {version};
 if (!process.env.APPLE_CERTIFICATE) {
   delete process.env.APPLE_CERTIFICATE;
@@ -51,6 +55,17 @@ const args = dev ? ["dev","--no-watch"] : ["build","--bundles",bundle];
 execFileSync(process.execPath,[join(root,"node_modules","@tauri-apps","cli","tauri.js"),...args,
   "--config",JSON.stringify(config)],{cwd:app,stdio:"inherit"});
 if (!dev) {
+  if (bundle === "app") {
+    const product = join(app,"target","release","bundle","macos","pata-desktop.app");
+    if (!process.env.APPLE_CERTIFICATE) {
+      execFileSync("codesign",["--force","--deep","--sign","-",product],{stdio:"inherit"});
+    }
+    execFileSync("codesign",["--verify","--strict","--deep",product],{stdio:"inherit"});
+    mkdirSync(join(desktop,"dist"),{recursive:true});
+    const file = join(desktop,"dist","Pata-"+version+"-macOS-"+process.arch+".dmg");
+    execFileSync("hdiutil",["create","-ov","-volname","pata-desktop","-srcfolder",product,"-format","UDZO",file],{stdio:"inherit"});
+    process.exit(0);
+  }
   const directory = join(app,"target","release","bundle",bundle);
   const extension = {win32:"exe",linux:"AppImage",darwin:"dmg"}[process.platform];
   const files = readdirSync(directory).filter(f=>f.endsWith("."+extension));

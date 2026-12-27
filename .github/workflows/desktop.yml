@@ -68,11 +68,23 @@ jobs:
           if (!$cert.Thumbprint) { throw 'Certificado ausente' }
           "PATA_THUMBPRINT=$($cert.Thumbprint)" >> $env:GITHUB_ENV
       - name: Build Tauri installer
+        id: bundle
+        shell: bash
         env:
           COMMUNITY: ${{ inputs.community }}
           APPLE_CERTIFICATE: ${{ runner.os == 'macOS' && startsWith(github.ref, 'refs/tags/v') && secrets.MAC_CSC_LINK || '' }}
           APPLE_CERTIFICATE_PASSWORD: ${{ runner.os == 'macOS' && startsWith(github.ref, 'refs/tags/v') && secrets.MAC_CSC_PASSWORD || '' }}
-        run: npm run build
+        run: |
+          if ! npm run build 2>&1 | tee "tauri-package.log"; then
+            if [[ "$RUNNER_OS" == Linux ]]; then
+              reason=$(grep -Ei 'failed to bundle|error:|failed to run|cannot find|not found|failed to download' "tauri-package.log" | tail -4 | tr '\n' ' ' | cut -c1-500)
+              echo "reason=$reason" >> "$GITHUB_OUTPUT"
+            fi
+            exit 1
+          fi
+      - name: "Linux · ${{ steps.bundle.outputs.reason }}"
+        if: failure() && runner.os == 'Linux' && steps.bundle.outcome == 'failure'
+        run: echo "Consulte a etapa de empacotamento."
       - name: Verify macOS signature and disk image
         if: runner.os == 'macOS'
         run: |
