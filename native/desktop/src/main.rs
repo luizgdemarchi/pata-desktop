@@ -49,11 +49,20 @@ fn dispatch(
 }
 
 fn show(app: &tauri::AppHandle) {
-    if let Some(window) = app.get_webview_window("main") {
-        let _ = window.unminimize();
-        let _ = window.show();
-        let _ = window.set_focus();
-    }
+    let app = app.clone();
+    // WebView2 creation must not block a native menu callback.
+    std::thread::spawn(move || {
+        if let Some(window) = app.get_webview_window("main") {
+            let _ = window.unminimize();
+            let _ = window.show();
+            let _ = window.set_focus();
+        } else if tauri::WebviewWindowBuilder::from_config(&app, &app.config().app.windows[0])
+            .and_then(|builder| builder.build())
+            .is_err()
+        {
+            stop(&app);
+        }
+    });
 }
 
 fn stop(app: &tauri::AppHandle) {
@@ -67,10 +76,8 @@ fn main() {
         .manage(Service::default())
         .invoke_handler(tauri::generate_handler![state, dispatch])
         .on_window_event(|window, event| {
-            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
-                api.prevent_close();
+            if let tauri::WindowEvent::CloseRequested { .. } = event {
                 let _ = window.state::<Service>().send(json!({"type":"hide"}));
-                let _ = window.hide();
             }
         })
         .setup(|app| {
@@ -109,7 +116,14 @@ fn main() {
             let base = if cfg!(debug_assertions) {
                 std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("runtime")
             } else {
-                app.path().resource_dir()?.join("runtime")
+                if cfg!(target_os = "linux") {
+                    std::env::current_exe()?
+                        .parent()
+                        .expect("Diretório do Pata")
+                        .join("runtime")
+                } else {
+                    app.path().resource_dir()?.join("runtime")
+                }
             };
             let executable = if cfg!(windows) { "node.exe" } else { "node" };
             let mut command = Command::new(base.join(executable));
@@ -172,6 +186,14 @@ fn main() {
         .build(tauri::generate_context!())
         .expect("Falha ao iniciar o Pata")
         .run(|app, event| {
+            if let tauri::RunEvent::ExitRequested {
+                code: None,
+                ref api,
+                ..
+            } = event
+            {
+                api.prevent_exit();
+            }
             if let tauri::RunEvent::Exit = event {
                 let _ = app.state::<Service>().send(json!({"type":"quit"}));
             }

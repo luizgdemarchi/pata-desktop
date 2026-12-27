@@ -15,6 +15,7 @@ on:
       - 'desktop/**'
       - 'native/**'
       - 'scripts/native-desktop.mjs'
+      - 'scripts/appimage.mjs'
       - 'package*.json'
       - 'test/**'
       - 'integrations/texugueiro/relay.cjs'
@@ -44,7 +45,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libpipewire-0.3-dev patchelf
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libpipewire-0.3-dev squashfs-tools
       - run: node scripts/setup-desktop.mjs --stage
       - run: node desktop/probe.cjs
       - run: node scripts/native-desktop.mjs --stage

@@ -8,7 +8,7 @@ Se já usa o pata-desktop, escolha **Parar tudo** e **Sair** antes de instalar. 
 | --- | --- |
 | Windows | Execute o `.exe` na mesma conta que usa o agente. |
 | macOS | Abra o `.dmg`, copie o aplicativo para Aplicativos e abra-o. Autorize Gravação da Tela e Acessibilidade em Privacidade e Segurança. |
-| Linux | Dê permissão de execução ao `.AppImage` e abra-o na sua sessão gráfica. Prefira X11. No Wayland, captura, entrada e atalhos dependem do compositor. |
+| Linux | Dê permissão de execução ao `.AppImage` e abra-o na sua sessão gráfica. Use uma distribuição com WebKitGTK 4.1, GTK 3, AppIndicator e PipeWire. Prefira X11. No Wayland, captura, entrada e atalhos dependem do compositor. |
 
 O instalador traz tudo o que o controle do computador usa. Você não precisa de Python nem de extensão do navegador.
 

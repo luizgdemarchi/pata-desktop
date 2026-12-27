@@ -96,7 +96,7 @@ A lista de domínios bloqueados fazia parte da extensão e deixou de existir. O 
 
 ## Desenvolvimento
 
-Instale Node.js 24, Rust estável e os [pré-requisitos do Tauri 2](https://v2.tauri.app/start/prerequisites/). No Linux, instale também o PipeWire. Execute na raiz do projeto.
+Instale Node.js 24, Rust estável e os [pré-requisitos do Tauri 2](https://v2.tauri.app/start/prerequisites/). No Linux, instale também o PipeWire e o pacote `squashfs-tools`. Execute na raiz do projeto.
 
 ```sh
 npm ci

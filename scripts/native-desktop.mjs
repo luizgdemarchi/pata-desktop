@@ -38,10 +38,6 @@ chmodSync(node,0o755);
 if(process.argv.includes("--stage")) process.exit(0);
 const dev = process.argv.includes("--dev");
 const bundle = {win32:"nsis",linux:"appimage",darwin:"app"}[process.platform];
-if (process.platform === "linux") {
-  process.env.NO_STRIP = "true";
-  process.env.APPIMAGE_EXTRACT_AND_RUN = "1";
-}
 const config = {version};
 if (!process.env.APPLE_CERTIFICATE) {
   delete process.env.APPLE_CERTIFICATE;
@@ -51,10 +47,15 @@ if (!process.env.APPLE_CERTIFICATE) {
 if (win && process.env.PATA_THUMBPRINT) config.bundle = {windows:{
   certificateThumbprint:process.env.PATA_THUMBPRINT, digestAlgorithm:"sha256", timestampUrl:"http://timestamp.digicert.com",
 }};
-const args = dev ? ["dev","--no-watch"] : ["build","--bundles",bundle];
+const args = dev ? ["dev","--no-watch"] : bundle === "appimage" ? ["build","--no-bundle"] : ["build","--bundles",bundle];
 execFileSync(process.execPath,[join(root,"node_modules","@tauri-apps","cli","tauri.js"),...args,
   "--config",JSON.stringify(config)],{cwd:app,stdio:"inherit"});
 if (!dev) {
+  if (bundle === "appimage") {
+    const {appImage} = await import("./appimage.mjs");
+    await appImage({desktop,app,runtime,version});
+    process.exit(0);
+  }
   if (bundle === "app") {
     const product = join(app,"target","release","bundle","macos","pata-desktop.app");
     if (!process.env.APPLE_CERTIFICATE) {
