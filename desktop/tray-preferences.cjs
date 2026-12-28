@@ -30,6 +30,10 @@ function readPreferences(root) {
     if (file.isFile()) {
       const p = JSON.parse(fs.readFileSync(path, "utf8"));
       if (valid(p)) return p;
+      if (p?.mode === "protected" || p?.mode === "assistant") {
+        const migrated = { ...p, mode: "free", allowUnmasked: false };
+        if (valid(migrated)) return { ...migrated, apps: [], mode: null };
+      }
     }
   } catch {}
   return defaults(null);

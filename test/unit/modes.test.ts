@@ -26,15 +26,9 @@ const hidden = call(3, "type_text", { view: 1, text: "secret argument" });
 it("limits each mode to its own tools and channels", () => {
   expect(names.filter(isObservation)).toEqual(["list_windows", "list_displays", "screenshot"]);
   expect(names.filter(name => permitted("free", name))).toEqual(names);
-  expect(names.filter(name => permitted("assistant", name))).toEqual(["list_windows", "list_displays", "screenshot"]);
-  expect(names.filter(name => permitted("protected", name))).toEqual(["screenshot", "click", "type_text", "press_keys", "scroll"]);
-  for (const mode of [null, undefined, "typo", "constructor", "__proto__"]) {
+  for (const mode of ["protected", "assistant", null, undefined, "typo", "constructor", "__proto__"]) {
     expect(names.some(name => permitted(mode, name))).toBe(false);
     expect(channelAllowed(mode, "local/desktop")).toBe(false);
-  }
-  for (const mode of ["assistant", "protected"]) {
-    expect(channelAllowed(mode, "local/desktop")).toBe(true);
-    expect(channelAllowed(mode, "remote/desktop")).toBe(false);
   }
   expect(modeOf({})).toBe("free");
   expect(modeOf({ mode: () => "typo" })).toBeNull();
@@ -132,9 +126,9 @@ it("turns known failures into visible codes and hides the details of unknown one
   }
 });
 
-it("enforces the tray's Assistant mode, masks replies and revokes the session on local stop", async () => {
+it("masks replies and revokes the session on local stop", async () => {
   const root = mkdtempSync(join(tmpdir(), "pata-assistant-"));
-  savePreferences(root, { ...readPreferences(root), mode: "assistant", masks: ["top"] });
+  savePreferences(root, { ...readPreferences(root), masks: ["top"] });
   const nativeImage = {
     createFromBuffer: () => ({ isEmpty: () => false, getSize: () => ({ width: 1, height: 2 }), toBitmap: () => Buffer.alloc(8, 123) }),
     createFromBitmap: (pixels: Buffer) => ({ isEmpty: () => false, toPNG: () => pixels }),
@@ -145,9 +139,8 @@ it("enforces the tray's Assistant mode, masks replies and revokes the session on
   tray.init(control, true);
   cleanups.push(() => tray.close());
   run.mockResolvedValueOnce({ notes: ["view 1"], view: 1, details: "private", image: { mimeType: "image/jpeg", data: "YQ==" } });
-  send(action, capture);
-  const [denied, allowed] = await wait(2);
-  expect(denied).toMatchObject({ id: 2, error: { code: -32001, message: expect.stringContaining("Assistente") } });
+  send(capture);
+  const [allowed] = await wait(1);
   expect([...Buffer.from(allowed.result.content[1].data, "base64")]).toEqual([0, 0, 0, 255, 123, 123, 123, 123]);
   expect(JSON.stringify(allowed)).not.toContain("private");
   expect(sent).toEqual([]);
@@ -157,50 +150,11 @@ it("enforces the tray's Assistant mode, masks replies and revokes the session on
   expect(close).toHaveBeenCalledOnce();
 });
 
-it("keeps remote clients out of restricted modes and typed text out of the history", async () => {
-  const activity = vi.fn(), filter = vi.fn((reply: object) => reply);
-  const { control, send, sent, wait, remote } = await fixture({ mode: () => "assistant", activity, filter });
-  control.allow("remote/desktop");
-  expect(control.allowed("remote/desktop")).toBe(false);
-  const blocked = new PassThrough();
-  listeners.get(remote.desktop)!(blocked);
-  expect(blocked.destroyed).toBe(true);
+it("keeps typed text out of history", async () => {
+  const { control, send, wait } = await fixture();
   send(capture, hidden, call("1", "list_windows"));
-  const replies = await wait(3);
-  expect(replies.map(reply => [reply.id, reply.error?.code])).toEqual(expect.arrayContaining([[3, -32001], [1, undefined], ["1", undefined]]));
-  expect(sent).toEqual(["screenshot", "list_windows"]);
-  expect(filter).toHaveBeenCalledTimes(2);
-  expect(activity).not.toHaveBeenCalled();
+  await wait(3);
   expect(JSON.stringify(control.history())).not.toContain("secret argument");
-});
-
-it("requires explicit authorization for every protected call and fails closed on filter errors", async () => {
-  const activity = vi.fn(), window = { id: 7, pid: 70 };
-  const authorize = vi.fn().mockResolvedValueOnce(false).mockRejectedValueOnce(Error()).mockResolvedValueOnce(window);
-  const { send, run, wait } = await fixture({ mode: () => "protected", authorize, activity, filter: () => { throw Error(); } });
-  send(capture, hidden, action, call(4, "open_app", { name: "a" }));
-  const replies = await wait(4);
-  expect(replies.every(reply => reply.error.code === -32001)).toBe(true);
-  expect(authorize).toHaveBeenCalledTimes(3);
-  expect(run).toHaveBeenCalledExactlyOnceWith("click", action.params.arguments, expect.objectContaining({ window }));
-  expect(activity).toHaveBeenCalledExactlyOnceWith({ name: "click", background: true }, "local/desktop");
-});
-
-it.each(["pause", "forget", "expire", "mode"])("does not send an approved action after %s while waiting", async reason => {
-  let mode = "protected", approve!: (window: object) => void;
-  const authorize = vi.fn(() => new Promise<object>(resolve => { approve = resolve; }));
-  const activity = vi.fn();
-  const { control, send, sent, expire } = await fixture({ mode: () => mode, authorize, activity, filter: (r: unknown) => r });
-  send(action);
-  await vi.waitFor(() => expect(authorize).toHaveBeenCalled());
-  if (reason === "pause") { control.stop(); control.allow("local/desktop"); }
-  if (reason === "forget") control.forget("local");
-  if (reason === "expire") expire();
-  if (reason === "mode") mode = "free";
-  approve({ id: 7, pid: 70 });
-  await tick();
-  expect(sent).toEqual([]);
-  expect(activity).not.toHaveBeenCalled();
 });
 
 it("cancels an input that was still being prepared when access ended", async () => {
@@ -225,7 +179,7 @@ it("cancels an input that was still being prepared when access ended", async () 
 it("drops a response if paused during filtering, even after a new grant", async () => {
   let finish!: (r: unknown) => void;
   const filter = vi.fn(() => new Promise(resolve => { finish = resolve; }));
-  const { control, send, received } = await fixture({ mode: () => "assistant", filter });
+  const { control, send, received } = await fixture({ filter });
   send(capture);
   await vi.waitFor(() => expect(filter).toHaveBeenCalled());
   control.stop();
@@ -233,12 +187,6 @@ it("drops a response if paused during filtering, even after a new grant", async 
   finish({ notes: ["ok"] });
   await tick();
   expect(received()).toEqual([]);
-});
-
-it("never returns a reply without its filter in restricted modes", async () => {
-  const { send, wait } = await fixture({ mode: () => "assistant" });
-  send(capture);
-  expect((await wait(1))[0]).toMatchObject({ id: 1, error: { code: -32001 } });
 });
 
 it("closes on concurrent request ID reuse and on malformed messages", async () => {

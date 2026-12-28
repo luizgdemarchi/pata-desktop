@@ -28,7 +28,7 @@ O motor nativo deve ser o da sua plataforma, preparado pelo processo de desenvol
 }
 ```
 
-Use apenas um cliente local de confiança. Esta instância não lê o pareamento, os modos ou as máscaras de ~/.pata. Cada máscara contém x, y, largura e altura em porcentagens da janela. O exemplo cobre os 8% superiores. Omitir PATA_MASKS deixa a imagem inteira visível. Uma configuração inválida impede o envio de imagens. Não há acesso SSH nem comandos de entrada.
+Use apenas um cliente local de confiança. Esta instância não lê o pareamento ou as máscaras de ~/.pata. Cada máscara contém x, y, largura e altura em porcentagens da janela. O exemplo cobre os 8% superiores. Omitir PATA_MASKS deixa a imagem inteira visível. Uma configuração inválida impede o envio de imagens. Não há acesso SSH nem comandos de entrada.
 
 ## Verificar em sessão gráfica
 

@@ -1,11 +1,6 @@
 // Unknown modes and broken providers fail closed.
-const MODES = Object.freeze(["free", "protected", "assistant"]);
+const MODES = Object.freeze(["free"]);
 const OBSERVE = ["list_windows", "list_displays", "screenshot"];
-const allowed = {
-  assistant: OBSERVE,
-  // One reviewed operation at a time, always in the window the person has in front.
-  protected: ["screenshot", "click", "type_text", "press_keys", "scroll"],
-};
 function modeOf(hooks = {}) {
   try {
     if (hooks.mode === undefined) return "free";
@@ -14,10 +9,10 @@ function modeOf(hooks = {}) {
   } catch { return null; }
 }
 function channelAllowed(mode, key) {
-  return mode === "free" || (Object.hasOwn(allowed, mode ?? "") && key === "local/desktop");
+  return mode === "free";
 }
 const isObservation = name => OBSERVE.includes(name);
 function permitted(mode, name) {
-  return mode === "free" || (Object.hasOwn(allowed, mode ?? "") && allowed[mode].includes(name));
+  return mode === "free";
 }
 module.exports = { MODES, modeOf, channelAllowed, isObservation, permitted };

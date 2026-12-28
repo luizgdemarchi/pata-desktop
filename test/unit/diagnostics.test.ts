@@ -10,7 +10,7 @@ beforeEach(() => { root = mkdtempSync(join(tmpdir(), "pata-private-")); });
 afterEach(() => { rmSync(root, { recursive: true, force: true }); });
 
 function context() {
-  return { root, resources: root, mode: "protected", registered: true,
+  return { root, resources: root, mode: "free", registered: true,
     activityStatus: "Pausa automática e Esc duplo · ativos",
     control: { paired: (source: string) => source === "local", pending: () => "private-code",
       allowed: (key: string) => key === "local/desktop" },
@@ -27,7 +27,7 @@ it("reports installed components, session, both clients and existing macOS permi
   const input = context();
   const report = diagnose(input, { platform: "darwin" });
   for (const part of ["motor de controle e conector presentes", "sessão legível", "Local · pareado · controle liberado",
-    "SSH · pedido pendente", "Tela: permitida", "aplicativo: permitida", "Command+Shift+F12", "Protegido"])
+    "SSH · pedido pendente", "Tela: permitida", "aplicativo: permitida", "Command+Shift+F12", "Livre"])
     expect(report).toContain(part);
   expect(input.electron.systemPreferences.isTrustedAccessibilityClient).toHaveBeenCalledWith(false);
   expect(input.electron.systemPreferences.getMediaAccessStatus).toHaveBeenCalledWith("screen");

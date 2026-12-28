@@ -21,7 +21,7 @@ it("starts free with every opt-in off and atomically replaces only validated pre
   const first = readPreferences(root);
   expect(first).toEqual({ mode: "free", apps: [], masks: [], allowUnmasked: false, indicator: false, incremental: false, activity: false });
   savePreferences(root, first);
-  const next = { ...first, mode: "protected", apps: [app], masks: ["top", "left"], activity: true };
+  const next = { ...first, apps: [app], masks: ["top", "left"], activity: true };
   savePreferences(root, next);
   expect(readPreferences(root)).toEqual(next);
   for (const patch of [{ apps: ["relative.exe"] }, { masks: ["constructor"] }, { masks: ["top", "top"] },
@@ -73,45 +73,29 @@ it("requires recovery confirmation after a read failure and stays blocked after 
   writeFileSync(path, "{");
   const { options, hooks, item, dialog } = tray();
   expect(hooks.mode()).toBeNull();
-  expect(item("Bloqueado").checked).toBe(true);
   expect(options.enabled("local/desktop")).toBe(false);
   dialog.showMessageBox.mockResolvedValueOnce({ response: 0 });
-  await item("Livre").click();
+  await item("Confirmar acesso").click();
   expect(hooks.mode()).toBeNull();
-  await item("Assistente").click();
+  await item("Confirmar acesso").click();
   await item("Topo").click();
-  expect(hooks.mode()).toBe("assistant");
+  expect(hooks.mode()).toBe("free");
   rmSync(path);
   mkdirSync(path);
-  await item("Livre").click();
+  await item("Indicador").click();
   expect(hooks.mode()).toBeNull();
   expect(dialog.showErrorBox).toHaveBeenCalled();
 });
 
-it("stops on policy changes, gates restricted modes and invalidates prior unmasked consent", async () => {
-  const { options, hooks, item, control, dialog } = tray();
-  expect(options.continuous()).toBe(true);
-  await item("Protegido").click();
+it.each(["protected", "assistant"])("preserves masks and waits for consent when retiring %s", async mode => {
+  writeFileSync(path, JSON.stringify({ ...readPreferences(root), mode, masks: ["top"] }));
+  const { hooks, item, options } = tray();
+  expect(hooks.mode()).toBeNull();
   expect(options.continuous()).toBe(false);
-  expect(hooks.mode()).toBeNull();
-  dialog.showOpenDialog.mockResolvedValueOnce({ canceled: false, filePaths: ["relative.exe"] });
-  await item("Adicionar").click();
-  expect(dialog.showErrorBox).toHaveBeenCalled();
-  await item("Adicionar").click();
-  expect(readPreferences(root).apps).toEqual([app]);
-  expect(hooks.mode()).toBeNull();
-  await item("Permitir capturas").click();
-  expect(hooks.mode()).toBe("protected");
-  expect(options.enabled("remote/desktop")).toBe(false);
-  await item("Assistente").click();
-  expect(hooks.mode()).toBeNull();
-  await item("Direita").click();
-  expect(hooks.mode()).toBe("assistant");
-  expect(control.stop).toHaveBeenCalledTimes(5);
-  await item("Remover").click();
-  expect(readPreferences(root).apps).toEqual([]);
+  await item("Confirmar acesso").click();
+  expect(readPreferences(root)).toMatchObject({ mode: "free", masks: ["top"] });
+  expect(() => item("Modo")).toThrow();
 });
-
 const shot = (data: string, patch: object = {}) => ({ notes: ["view 1"], view: 1, details: "privado",
   image: { mimeType: "image/png", data: Buffer.concat([pngHeader, Buffer.alloc(16, data)]).toString("base64") }, ...patch });
 const request = { name: "click", args: {} };
@@ -211,7 +195,7 @@ it("starts voice only on demand, ignores stale commands after stop and supports 
 it("identifies platform-specific features without starting helpers", () => {
   const startActivity = vi.fn();
   const { item } = tray({ platform: "linux", startActivity });
-  for (const label of ["Voz local", "Pausa automática", "Protegido", "Aplicativos do Protegido"])
+  for (const label of ["Voz local", "Pausa automática"])
     expect(item(label).enabled).toBe(false);
   expect(startActivity).not.toHaveBeenCalled();
 });
@@ -226,15 +210,12 @@ it("lets a user disable a previously enabled Windows watcher on an unsupported p
 });
 
 it("discards pending permission changes on emergency stop", async () => {
+  writeFileSync(path, "{");
   const { item, hooks, control } = tray();
-  const confirmation = item("Protegido").click();
+  const confirmation = item("Confirmar acesso").click();
   control.stop();
   await confirmation;
-  expect(hooks.mode()).toBe("free");
-  const picker = item("Adicionar").click();
-  control.stop();
-  await picker;
-  expect(readPreferences(root).apps).toEqual([]);
+  expect(hooks.mode()).toBeNull();
 });
 
 it.each(["free", "protected", "assistant", "stop during startup"])("limits automatic paired grants in %s", async name => {
@@ -253,7 +234,7 @@ it.each(["free", "protected", "assistant", "stop during startup"])("limits autom
     await startup;
     expect(control.allowed("local/desktop")).toBe(name === "free");
     control.allow("local/desktop");
-    expect(control.allowed("local/desktop")).toBe(true);
+    expect(control.allowed("local/desktop")).toBe(mode === "free");
     now += 600001;
     expect(control.allowed("local/desktop")).toBe(mode === "free");
     control.stop("local/desktop");

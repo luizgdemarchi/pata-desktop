@@ -4,7 +4,7 @@
 
 O pata-desktop permite que um agente de IA veja e opere o seu computador pelas APIs nativas do sistema. Ele lista janelas, captura a tela, clica, digita, rola e arrasta em qualquer aplicativo, inclusive no navegador que você já usa. Não há extensão para instalar. Sempre que o aplicativo permite, o trabalho acontece em segundo plano, sem mexer no seu mouse, no seu teclado ou na sua área de transferência.
 
-**[Baixar pata-desktop](https://github.com/luizgdemarchi/pata-desktop/releases)** · [Instalar e parear](docs/pareamento.md) · [Modos e limites](docs/pata.md) · [Acesso remoto](docs/pata.md#usar-a-partir-de-outra-máquina)
+**[Baixar pata-desktop](https://github.com/luizgdemarchi/pata-desktop/releases)** · [Instalar e parear](docs/pareamento.md) · [Acesso e limites](docs/pata.md) · [Acesso remoto](docs/pata.md#usar-a-partir-de-outra-máquina)
 
 Funciona com Texugueiro, Claude Code, Codex e outros clientes MCP, no Windows, macOS e Linux, em x64 e ARM64. [Confira a assinatura Sigstore](docs/pata.md#distribuição) antes de abrir um instalador comunitário e respeite os bloqueios do sistema.
 
@@ -22,7 +22,7 @@ No pacote comunitário para Windows, o modo **Livre** libera o cliente pareado a
 
 Na bandeja, selecione **Voz ao vivo · comandos locais** e espere aparecer **Ouvindo**. Diga “Que horas são” e depois “Estado do acesso”. O painel mostra a última resposta e volta a ouvir automaticamente. É preciso ter microfone e reconhecimento de fala local em português do Brasil no Windows.
 
-Com o modo **Livre** e o controle local autorizado, “Abrir calculadora”, “Abrir bloco de notas” e “Abrir explorador de arquivos” abrem o aplicativo sem confirmação adicional. Outras pessoas próximas também podem acionar esses comandos.
+Com o controle local autorizado, “Abrir calculadora”, “Abrir bloco de notas” e “Abrir explorador de arquivos” abrem o aplicativo sem confirmação adicional. Outras pessoas próximas também podem acionar esses comandos.
 
 Feche o painel ou diga **Encerrar voz** para desligar o microfone. **Parar tudo** também pausa o acesso dos clientes. A sessão usa apenas as frases do painel. O Pata não grava o áudio em arquivo nem envia a fala para o agente de IA.
 
@@ -30,7 +30,7 @@ Feche o painel ou diga **Encerrar voz** para desligar o microfone. **Parar tudo*
 
 Para pedidos livres, use um cliente MCP local pareado com a ferramenta `voice_turn` e o ditado pt-BR do Windows.
 
-1. No modo **Livre**, autorize o controle local e escolha **Conversa com IA · enviar transcrições** na bandeja.
+1. Autorize o controle local e escolha **Conversa com IA · enviar transcrições** na bandeja.
 2. Envie a frase com o código do painel ao agente em até dois minutos. O microfone só inicia quando o cliente conecta.
 3. Espere **Ouvindo** e diga algo como “Abra a Calculadora e faça seis vezes sete”. Confira a transcrição e a resposta na tela. Espere **Ouvindo** novamente antes de continuar.
 4. Para ouvir também o início de cada resposta (até 400 caracteres), marque **Ler respostas da IA em voz alta**. A leitura usa uma voz do Windows.
@@ -44,7 +44,7 @@ O agente precisa continuar chamando a ferramenta entre os pedidos. Se ele parar 
 
 1. Salve o AppImage da sua arquitetura em uma pasta permanente, dê permissão de execução e abra-o na sessão gráfica. Para controle de janelas, prefira X11.
 2. Use **Conectar um cliente** na bandeja e siga o [pareamento](docs/pareamento.md). O comando da bandeja executa o conector com o próprio AppImage.
-3. No modo **Livre**, autorize **Tela, mouse e teclado** por dez minutos. Abra um editor com um documento vazio, deixe a janela aberta e volte a outra janela.
+3. Autorize **Tela, mouse e teclado** por dez minutos. Abra um editor com um documento vazio, deixe a janela aberta e volte a outra janela.
 4. Peça “Escreva Linux no documento vazio do editor em segundo plano e confira o texto sem mudar meu foco”. Para interromper, use **Parar tudo**.
 
 Os aplicativos que expõem controles por AT-SPI permitem agir diretamente nesses controles. No Wayland, o compositor pode limitar a captura, o foco e a entrada. Consulte [os limites de segundo plano](docs/pata.md#trabalhar-em-segundo-plano).
@@ -64,7 +64,7 @@ Cada ação parte de uma captura e devolve outra, para o agente conferir o que m
 
 ## Você decide
 
-- **Livre** permite operar todos os aplicativos. **Assistente** só deixa o agente olhar. **Protegido**, no Windows, pede a sua confirmação para cada captura e cada ação em um aplicativo autorizado. [Compare os modos](docs/pata.md#modos-de-uso).
+- **Livre** é o único modo e permite operar todos os aplicativos. [Confira os limites de acesso](docs/pata.md#acesso-livre).
 - **Máscaras de captura** pintam de preto áreas fixas da imagem antes de enviá-la.
 - **Parar tudo**, o atalho global, bloquear a tela e suspender o computador interrompem o acesso. No Windows, também há Esc duas vezes.
 - **Histórico local** guarda até 100 registros de horário, canal e ferramenta, sem imagens nem textos digitados.

@@ -69,13 +69,9 @@ Um navegador totalmente coberto pode parar de desenhar no Windows. Se vier o avi
 
 Se o acesso for negado ou pausado, pare e avise. A pessoa pode ter usado **Parar tudo**, Esc duas vezes ou bloqueado a tela. Só ela libera de novo, pela bandeja. Quando voltar, confira a tela antes de continuar.
 
-## Modos escolhidos na bandeja
+## Acesso Livre
 
-| Modo | O que você pode fazer |
-| --- | --- |
-| Livre | Todas as ferramentas. |
-| Assistente | Só olhar: `list_windows`, `list_displays` e `screenshot`. Oriente a pessoa pelo texto. |
-| Protegido | Uma captura ou ação simples por vez, na janela autorizada que está em foco. A pessoa aprova cada uma. Chame `screenshot` sem `window`, faça uma ação com `x` e `y` (em `scroll`, informe também `amount`) e peça outra captura para conferir. |
+O cliente autorizado pode usar todas as ferramentas.
 
 Áreas pretas podem ser máscaras escolhidas pela pessoa. Respeite-as. Com máscara, títulos e controles não são enviados. Trabalhe pela imagem.
 

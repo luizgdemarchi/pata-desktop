@@ -46,7 +46,7 @@ async function runLiveCommand(phrase, hooks, {
 } = {}) {
   if (!liveApps.has(phrase)) return runCommand(phrase, hooks);
   if (platform !== "win32" || !/^[a-z]:\\Windows$/i.test(systemRoot)) return "Aplicativo indisponível.";
-  if (hooks.mode() !== "free" || !hooks.allowed()) return "Ative o modo Livre e autorize o controle local para abrir aplicativos.";
+  if (hooks.mode() !== "free" || !hooks.allowed()) return "Autorize o controle local para abrir aplicativos.";
   try {
     return await launchApp([win32.join(systemRoot, ...liveApps.get(phrase)), []], launch, "Abertura solicitada.");
   } catch { return "Não foi possível abrir o aplicativo."; }
@@ -56,7 +56,7 @@ async function openCalculator(hooks, {
   platform = process.platform, systemRoot = process.env.SystemRoot, exists = existsSync, launch = spawn,
 } = {}) {
   const permitted = () => hooks.mode() === "free" && hooks.allowed() === true;
-  const blocked = "A calculadora exige modo Livre e acesso ao desktop local.";
+  const blocked = "A calculadora exige acesso ao desktop local.";
   if (!permitted()) return blocked;
   const target = calculator(platform, systemRoot, exists);
   if (!target) return "Calculadora indisponível neste sistema.";

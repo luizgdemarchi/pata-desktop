@@ -66,8 +66,8 @@ function peerItems(source) {
         if (control.allowed(key)) return control.stop(key);
         const before = epoch;
         const mode = settings.hooks.mode();
-        const result = await ask({message:"Permitir acesso "+name+"?",detail:mode === "assistant" ?
-          "O cliente poderá observar sua tela." : "O cliente poderá ver sua tela e operar aplicativos com suas permissões.",
+        const result = await ask({message:"Permitir acesso "+name+"?",detail:
+          "O cliente poderá ver sua tela e operar aplicativos com suas permissões.",
           buttons:["Cancelar","Permitir"]});
         if (result.response && epoch === before && mode === settings.hooks.mode()) control.allow(key);
       }},

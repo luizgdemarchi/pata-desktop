@@ -58,8 +58,7 @@ function diagnose({ root, resources, control, registered, electron, mode, activi
     lines.push(name + " · " + pairing + " · controle " +
       (allowed === true ? "liberado" : allowed === false ? "pausado" : "a confirmar"));
   }
-  const names = new Map([["free", "Livre"], ["protected", "Protegido"], ["assistant", "Assistente"]]);
-  lines.push("Modo · " + (names.get(mode) || "a confirmar"),
+  lines.push("Modo · " + (mode === "free" ? "Livre" : "a confirmar"),
     "Atalho de parada · " + (registered ? (platform === "darwin" ? "Command" : "Ctrl") + "+Shift+F12 registrado" :
       "indisponível. Use Parar tudo na bandeja e confira conflitos de atalhos"));
   const activityPrefix = "Pausa automática e Esc duplo · ";

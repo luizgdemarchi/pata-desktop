@@ -12,8 +12,6 @@ const PROTOCOLS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 const QUEUE = 32;
 const denials = {
   paused: "Acesso negado. O controle está pausado ou não foi autorizado na bandeja do pata-desktop. Peça para a pessoa conferir.",
-  assistant: "Acesso negado. O modo Assistente só permite observar a tela.",
-  protected: "Acesso negado. O modo Protegido só aceita uma captura ou uma ação simples por vez, na janela autorizada em foco, com a aprovação da pessoa.",
 };
 
 function write(stream, message) {
@@ -95,16 +93,11 @@ function broker({ root, connect, autoLocal = false, changed = () => {}, now = Da
         try { return await hooks.voiceTurn(args, identity, controller.signal); }
         finally { voiceRequest = undefined; }
       }
-      let window;
-      if (mode === "protected") {
-        try { window = await hooks.authorize?.(call, key, identity); } catch {}
-        if (!window) return undefined;
-      }
       if (!current(mode)) return undefined;
       log(key + " · " + name);
       let reply;
       try {
-        reply = await computer.run(name, args, { window, before(action) {
+        reply = await computer.run(name, args, { before(action) {
           // Last check before input leaves the tray, after any wait or dialog.
           if (!current(mode)) throw Object.assign(Error(denials.paused), { code: "ACCESS_DENIED" });
           hooks.activity?.(action, key);
