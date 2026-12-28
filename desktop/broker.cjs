@@ -1,3 +1,4 @@
+const { runTask } = require("./executor.cjs");
 const { channelAllowed, modeOf, permitted } = require("./modes.cjs");
 const { pairing } = require("./pairing.cjs");
 const { lines } = require("./frames.cjs");
@@ -66,12 +67,12 @@ function broker({ root, connect, autoLocal = false, changed = () => {}, now = Da
     if (clients.size >= 12 || !channelAllowed(modeOf(hooks), key)) return socket.destroy();
     const computer = connect(key);
     const identity = {};
-    let voiceRequest;
+    let activeRequest;
     const client = { key, close() {
       if (!clients.delete(client)) return;
       computer.close();
       socket.destroy();
-      voiceRequest?.controller.abort();
+      activeRequest?.controller.abort();
       hooks.disconnected?.(identity);
     } };
     clients.add(client);
@@ -84,14 +85,24 @@ function broker({ root, connect, autoLocal = false, changed = () => {}, now = Da
     const send = message => write(socket, { jsonrpc: "2.0", ...message });
     const deny = (id, mode) => send({ id, error: { code: -32001, message: denials[allowed(key) ? mode : "paused"] ?? denials.paused } });
 
-    async function execute(call, mode, id) {
+    async function execute(call, mode, id, signal) {
       const { name, args } = call;
+      if (name === "run_task") {
+        if (key !== "local/desktop") return;
+        const controller = new AbortController();
+        activeRequest = { id, controller };
+        const deadline = AbortSignal.any([controller.signal, AbortSignal.timeout(50000)]);
+        try {
+          return await runTask(args.goal, hooks.model?.() || "", deadline, step =>
+            current(mode) && !deadline.aborted ? execute(step, mode, id, deadline) : undefined);
+        } finally { activeRequest = undefined; }
+      }
       if (name === "voice_turn") {
         if (key !== "local/desktop" || mode !== "free" || !hooks.voiceTurn) return;
         const controller = new AbortController();
-        voiceRequest = { id, controller };
+        activeRequest = { id, controller };
         try { return await hooks.voiceTurn(args, identity, controller.signal); }
-        finally { voiceRequest = undefined; }
+        finally { activeRequest = undefined; }
       }
       if (!current(mode)) return undefined;
       log(key + " · " + name);
@@ -99,9 +110,9 @@ function broker({ root, connect, autoLocal = false, changed = () => {}, now = Da
       try {
         reply = await computer.run(name, args, { before(action) {
           // Last check before input leaves the tray, after any wait or dialog.
-          if (!current(mode)) throw Object.assign(Error(denials.paused), { code: "ACCESS_DENIED" });
+          if (signal?.aborted || !current(mode)) throw Object.assign(Error(denials.paused), { code: "ACCESS_DENIED" });
           hooks.activity?.(action, key);
-          if (!current(mode)) throw Object.assign(Error(denials.paused), { code: "ACCESS_DENIED" });
+          if (signal?.aborted || !current(mode)) throw Object.assign(Error(denials.paused), { code: "ACCESS_DENIED" });
         } });
       } catch (error) {
         // Unknown failures may carry private paths or window contents.
@@ -109,7 +120,7 @@ function broker({ root, connect, autoLocal = false, changed = () => {}, now = Da
           { error: error.code, notes: [error.message], details: error.details || undefined } :
           { error: "ACTION_FAILED", notes: ["Falha interna. Capture de novo antes de repetir."] };
       }
-      try { return hooks.filter ? await hooks.filter(reply, call, key, identity) : mode === "free" ? reply : null; }
+      try { return hooks.filter ? await hooks.filter(reply, call, key, identity, !!signal) : mode === "free" ? reply : null; }
       catch { return null; }
     }
     async function handle(id, call, mode) {
@@ -128,7 +139,7 @@ function broker({ root, connect, autoLocal = false, changed = () => {}, now = Da
       if (id === undefined) {
         if (method === "notifications/cancelled") {
           waiting.delete(params?.requestId);
-          if (voiceRequest && voiceRequest.id === params?.requestId) voiceRequest.controller.abort();
+          if (activeRequest && activeRequest.id === params?.requestId) activeRequest.controller.abort();
         }
         return;
       }
@@ -139,7 +150,7 @@ function broker({ root, connect, autoLocal = false, changed = () => {}, now = Da
         protocolVersion: PROTOCOLS.includes(params?.protocolVersion) ? params.protocolVersion : PROTOCOLS[0],
         capabilities: { tools: {} }, instructions,
         serverInfo: { name: "pata-desktop", title: "pata-desktop", version: require("./package.json").version } } });
-      if (method === "tools/list") return send({ id, result: { tools: key === "local/desktop" ? tools : tools.filter(t => t.name !== "voice_turn") } });
+      if (method === "tools/list") return send({ id, result: { tools: key === "local/desktop" ? tools : tools.filter(t => t.name !== "voice_turn" && t.name !== "run_task") } });
       if (method !== "tools/call") return send({ id, error: { code: -32601, message: "Método não disponível." } });
       const name = params?.name, args = params?.arguments ?? {};
       const reason = validate(name, args);

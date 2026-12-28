@@ -210,3 +210,48 @@ it("routes voice through the authenticated local session without writing transcr
   expect(run).not.toHaveBeenCalled();
   expect(JSON.stringify(control.history())).not.toMatch(/123456|privada/);
 });
+
+it("delegates through filtered frames and rejects recursive calls", async () => {
+  const { send, sent, run, wait } = await fixture({
+    filter: (reply: object) => ({ ...reply, image: { data: "masked", mimeType: "image/png" } }),
+  });
+  run.mockImplementation(async name => {
+    sent.push(name);
+    return { view: sent.length, notes: ["view " + sent.length], image: { data: "private" } };
+  });
+  const steps = [{ name: "screenshot" }, { name: "click", args: { view: 1, element: 2 } },
+    { name: "done", summary: "ok" }, { name: "run_task", args: { goal: "again" } }];
+  const requests: string[] = [];
+  vi.stubGlobal("fetch", async (url: string, options: RequestInit) => {
+    if (url.endsWith("/tags")) return Response.json({ models: [{ name: "local" }] });
+    if (url.endsWith("/show")) return Response.json({ capabilities: ["vision"] });
+    requests.push(String(options.body));
+    return Response.json({ message: { content: JSON.stringify(steps.shift()) } });
+  });
+  try {
+    send(call(1, "run_task", { goal: "test" }), call(2, "run_task", { goal: "test" }));
+    const [first, second] = await wait(2);
+    expect(first.result.content[0].text).toContain("local · ok");
+    expect(second.result.isError).toBe(true);
+    expect(sent).toEqual(["screenshot", "click"]);
+    expect(requests[1]).toContain("masked");
+    expect(requests.join("")).not.toContain("private");
+  } finally { vi.unstubAllGlobals(); }
+});
+
+it("cancels model inference before a delegated action", async () => {
+  const { send, sent, wait } = await fixture();
+  let pending: AbortSignal | undefined;
+  vi.stubGlobal("fetch", async (_url: string, { signal }: { signal: AbortSignal }) => {
+    pending = signal;
+    return new Promise((_resolve, reject) => signal.addEventListener("abort", () => reject(Error())));
+  });
+  try {
+    send(call(1, "run_task", { goal: "test" }));
+    await vi.waitFor(() => expect(pending).toBeDefined());
+    send({ jsonrpc: "2.0", method: "notifications/cancelled", params: { requestId: 1 } });
+    expect((await wait(1))[0].result.isError).toBe(true);
+    expect(pending?.aborted).toBe(true);
+    expect(sent).toEqual([]);
+  } finally { vi.unstubAllGlobals(); }
+});

@@ -1,3 +1,4 @@
+const { validModel } = require("./executor.cjs");
 const fs = require("node:fs");
 const { join } = require("node:path");
 const { randomUUID } = require("node:crypto");
@@ -12,11 +13,12 @@ const masks = {
   center: { label: "Centro · 50% × 50%", region: { x: 25, y: 25, width: 50, height: 50 } },
 };
 function defaults(mode) {
-  return { mode, apps: [], masks: [], allowUnmasked: false, indicator: false, incremental: false, activity: false };
+  return { mode, model: "", apps: [], masks: [], allowUnmasked: false, indicator: false, incremental: false, activity: false };
 }
 function valid(p) {
   const list = (items, check) => Array.isArray(items) && new Set(items).size === items.length && items.every(check);
   return p && Object.keys(p).length === Object.keys(defaults(null)).length && MODES.includes(p.mode) &&
+    (p.model === "" || validModel(p.model)) &&
     list(p.apps, validApp) && list(p.masks, key => typeof key === "string" && Object.hasOwn(masks, key)) &&
     ["allowUnmasked", "indicator", "incremental", "activity"].every(k => typeof p[k] === "boolean") &&
     (!p.allowUnmasked || (p.mode !== "free" && !p.masks.length));
@@ -29,6 +31,7 @@ function readPreferences(root) {
     if (!file) return defaults("free");
     if (file.isFile()) {
       const p = JSON.parse(fs.readFileSync(path, "utf8"));
+      if (p && typeof p === "object" && !Object.hasOwn(p, "model")) p.model = "";
       if (valid(p)) return p;
       if (p?.mode === "protected" || p?.mode === "assistant") {
         const migrated = { ...p, mode: "free", allowUnmasked: false };

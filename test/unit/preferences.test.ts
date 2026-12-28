@@ -19,7 +19,7 @@ afterEach(() => rmSync(root, { recursive: true, force: true }));
 const app = "C:\\Apps\\Editor.exe";
 it("starts free with every opt-in off and atomically replaces only validated preferences", () => {
   const first = readPreferences(root);
-  expect(first).toEqual({ mode: "free", apps: [], masks: [], allowUnmasked: false, indicator: false, incremental: false, activity: false });
+  expect(first).toEqual({ model: "", mode: "free", apps: [], masks: [], allowUnmasked: false, indicator: false, incremental: false, activity: false });
   savePreferences(root, first);
   const next = { ...first, apps: [app], masks: ["top", "left"], activity: true };
   savePreferences(root, next);
@@ -294,4 +294,23 @@ it("waits for the agent before opening the mic and displays the reply before lis
   expect(control.stop).toHaveBeenCalledWith("local/desktop");
   expect(panel.close).toHaveBeenCalledOnce();
   expect(dialog.showErrorBox).not.toHaveBeenCalled();
+});
+
+it("defaults old preferences to automatic and saves a local vision model", async () => {
+  const { model, ...legacy } = readPreferences(root);
+  writeFileSync(path, JSON.stringify(legacy));
+  const { item, hooks } = tray();
+  expect(item("Automático").checked).toBe(true);
+  vi.stubGlobal("fetch", async (url: string, options: RequestInit) => url.endsWith("/tags")
+    ? Response.json({ models: [{ name: "text" }, { name: "visual" }, { name: "remote:cloud" }] })
+    : Response.json({ capabilities: String(options.body).includes("text") ? [] : ["vision"] }));
+  try {
+    await item("Atualizar modelos").click();
+    expect(() => item("text")).toThrow();
+    expect(() => item("remote:cloud")).toThrow();
+    item("visual").click();
+    expect(readPreferences(root).model).toBe("visual");
+    item("Automático").click();
+    expect(hooks.model()).toBe("");
+  } finally { vi.unstubAllGlobals(); }
 });

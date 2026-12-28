@@ -18,6 +18,14 @@ Funciona com Texugueiro, Claude Code, Codex e outros clientes MCP, no Windows, m
 
 No pacote comunitário para Windows, o modo **Livre** libera o cliente pareado até uma pausa e volta a liberá-lo ao abrir o aplicativo. No macOS e no Linux, autorize na bandeja por dez minutos.
 
+## Modelo de IA
+
+Para delegar tarefas de várias etapas, execute o [Ollama](https://ollama.com/) neste computador com um modelo local com visão instalado. Em **Modelo de IA**, **Automático (recomendado)** usa o primeiro modelo visual local encontrado. Use **Atualizar modelos locais** para escolher outro. A troca pausa o acesso.
+
+O agente local pareado pode chamar `run_task`. O Pata envia o objetivo, as ações e as capturas com as máscaras aplicadas ao serviço em `127.0.0.1:11434`. Use apenas um serviço local confiável. O modelo pode errar ao interpretar a tela. Reserve a delegação para tarefas reversíveis e use **Parar tudo** para interromper.
+
+O Pata limita cada pedido a 12 consultas ao modelo e interrompe novas ações após 50 segundos. Se o modelo estiver indisponível ou a tarefa parar, o agente recebe um aviso e pode conferir a tela e continuar com as ferramentas individuais. O acesso SSH usa apenas essas ferramentas.
+
 ## Voz ao vivo no Windows
 
 Na bandeja, selecione **Voz ao vivo · comandos locais** e espere aparecer **Ouvindo**. Diga “Que horas são” e depois “Estado do acesso”. O painel mostra a última resposta e volta a ouvir automaticamente. É preciso ter microfone e reconhecimento de fala local em português do Brasil no Windows.

@@ -1,3 +1,4 @@
+const { visionModels } = require("./executor.cjs");
 const { channelAllowed } = require("./modes.cjs");
 const { redact } = require("./privacy.cjs");
 const { createFeedback } = require("./feedback.cjs");
@@ -15,6 +16,7 @@ function createControls({ root, resources, electron, changed, autoLocal }, {
 } = {}) {
   const { dialog, nativeImage } = electron;
   const windows = platform === "win32";
+  let models = [], modelStatus = "Ollama local · selecione Atualizar para listar modelos";
   let prefs = readPreferences(root);
   let control, registered, watcher, listening, generation = 0;
   let activityStatus, live, chat, speak = false;
@@ -42,6 +44,7 @@ function createControls({ root, resources, electron, changed, autoLocal }, {
   }
   const hooks = {
     mode,
+    model: () => prefs.model,
     voiceTurn(args, identity, request) {
       return chat?.exchange(args, identity, request) ??
         { error: "VOICE_OFF", notes: ["Conversa desligada. Pare de chamar voice_turn."] };
@@ -59,10 +62,10 @@ function createControls({ root, resources, electron, changed, autoLocal }, {
       if (!action.background) watcher?.noteAction();
       if (prefs.indicator) feedback.show(action);
     },
-    filter(reply, call, key, session) {
+    filter(reply, call, key, session, fullFrame) {
       const regions = prefs.masks.map(id => masks[id].region);
       const clean = redact(reply, { nativeImage, regions, strict: false, allowUnmasked: true });
-      return clean && prefs.incremental ? feedback.delta(clean, session) : clean;
+      return clean && !fullFrame && prefs.incremental ? feedback.delta(clean, session) : clean;
     },
   };
 
@@ -229,6 +232,20 @@ function createControls({ root, resources, electron, changed, autoLocal }, {
         "Clientes autorizados poderão ver a tela e operar aplicativos. Sem máscaras, as capturas são integrais." +
         (autoLocal ? " Ao abrir o Pata, o cliente local pareado terá acesso automático." : ""),
         { mode: "free", apps: [], allowUnmasked: false }) }] : []),
+      { label: "Modelo de IA", enabled: configured, submenu: [
+        ...[...new Set(["", prefs.model, ...models])].map(model => ({
+          label: model || "Automático (recomendado)", type: "checkbox", checked: model === prefs.model,
+          click: () => { if (model !== prefs.model) save({ model }); },
+        })),
+        info(modelStatus),
+        { label: "Atualizar modelos locais", async click() {
+          try {
+            models = await visionModels(AbortSignal.timeout(5000));
+            modelStatus = models.length ? "Automático · " + models[0] : "Nenhum modelo com visão instalado";
+          } catch { models = []; modelStatus = "Ollama local indisponível"; }
+          changed();
+        } },
+      ] },
       { label: "Máscaras de captura", enabled: configured, submenu: [
         info("Áreas fixas de cada imagem enviada"), info("Não acompanham janelas ou senhas"),
         ...Object.entries(masks).map(([id, mask]) => ({ label: mask.label, type: "checkbox",
