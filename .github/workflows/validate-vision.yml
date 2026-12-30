@@ -19,14 +19,27 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Download Ollama
+        run: curl -fLsS --retry 3 https://ollama.com/download/ollama-linux-amd64.tar.zst -o /tmp/ollama.tar.zst
+      - name: Extract CPU runtime
+        run: |
+          mkdir /tmp/runtime
+          tar --zstd -xf /tmp/ollama.tar.zst -C /tmp/runtime --exclude='*cuda*' --exclude='*rocm*'
+          echo /tmp/runtime/bin >> "$GITHUB_PATH"
       - name: Start Ollama
         run: |
-          docker run -d --name ollama -p 127.0.0.1:11434:11434 ollama/ollama
-          curl --retry 10 --retry-connrefused -fsS http://127.0.0.1:11434/api/version
+          ollama serve >/tmp/server.log 2>&1 &
+          for i in {1..30}; do
+            if curl -fsS http://127.0.0.1:11434/api/version; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/server.log
+          exit 1
       - name: Download vision model
-        run: docker exec ollama ollama pull '${{ matrix.model }}' > /tmp/pull.log 2>&1 || (tail -c 400 /tmp/pull.log && exit 1)
+        run: ollama pull '${{ matrix.model }}' > /tmp/pull.log 2>&1 || (tail -c 400 /tmp/pull.log && exit 1)
       - name: Prepare test screen
         run: |
+          if ! command -v convert; then sudo apt-get update && sudo apt-get install -y imagemagick; fi
           convert -size 512x256 xc:white -fill black -font DejaVu-Sans-Bold -pointsize 110 -gravity center -annotate +0+0 'TIGER' /tmp/screen.png
       - name: Validate executor with real inference and visual reading
         env:
