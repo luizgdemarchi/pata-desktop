@@ -41,7 +41,11 @@ jobs:
         run: |
           if ! command -v convert; then sudo apt-get update && sudo apt-get install -y imagemagick; fi
           convert -size 512x256 xc:white -fill black -font DejaVu-Sans-Bold -pointsize 110 -gravity center -annotate +0+0 'TIGER' /tmp/screen.png
+      - name: Preload vision model
+        run: |
+          curl -fsS http://127.0.0.1:11434/api/chat -d '{"model":"${{ matrix.model }}","messages":[]}'
       - name: Validate executor with real inference and visual reading
+        id: vision
         env:
           MODEL: ${{ matrix.model }}
         run: |
@@ -57,8 +61,13 @@ jobs:
               return {view:1, notes:['view 1'], image:{mimeType:'image/png',data}};
             });
             console.log(actions,result);
+            const reason = result.notes[0].split('.')[0].replace(/[^a-zA-Z0-9 ]/g,'');
+            require('node:fs').appendFileSync(process.env.GITHUB_OUTPUT, 'reason=' + (result.error ? reason : 'read') + ' steps=' + actions.length + '\n');
             assert.deepEqual(actions,['screenshot']);
             assert.ok(!result.error);
             assert.match(result.notes.join(' '), /TIGER/i);
           })();
           JS
+      - name: "Diagnosis ${{ steps.vision.outputs.reason }}"
+        if: failure()
+        run: tail -20 /tmp/server.log
