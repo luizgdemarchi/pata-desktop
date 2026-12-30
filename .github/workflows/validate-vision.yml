@@ -39,8 +39,10 @@ jobs:
         run: ollama pull '${{ matrix.model }}' > /tmp/pull.log 2>&1 || (tail -c 400 /tmp/pull.log && exit 1)
       - name: Prepare test screen
         run: |
-          if ! command -v convert; then sudo apt-get update && sudo apt-get install -y imagemagick; fi
-          convert -size 512x256 xc:white -fill black -font DejaVu-Sans-Bold -pointsize 110 -gravity center -annotate +0+0 'TIGER' /tmp/screen.png
+          npm install --prefix /tmp/fixture sharp
+          node <<'JS'
+          require('/tmp/fixture/node_modules/sharp')(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="256" height="128"><rect width="256" height="128" fill="white"/><text x="256" y="83" text-anchor="middle" font-size="55" font-weight="bold">TIGER</text></svg>')).png().toFile('/tmp/screen.png');
+          JS
       - name: Preload vision model
         run: |
           curl -fsS http://127.0.0.1:11434/api/chat -d '{"model":"${{ matrix.model }}","messages":[]}'
@@ -66,10 +68,10 @@ jobs:
               }
               return res;
             };
-            const result = await runTask('Capture a janela 1 com screenshot. Depois leia a única palavra na imagem e termine com done, incluindo a palavra em summary.', process.env.MODEL, AbortSignal.timeout(180000), async ({name,args}) => {
+            const result = await runTask('If there is no image yet, take one screenshot of window 1. If an image is attached, NEVER request another screenshot. Read the large word in the image and respond with {"name":"done","summary":"WORD_FROM_IMAGE"}.', process.env.MODEL, AbortSignal.timeout(50000), async ({name,args}) => {
               actions.push(name);
               if (name !== 'screenshot') return null;
-              return {view:1, notes:['view 1'], image:{mimeType:'image/png',data}};
+              return {view:1, notes:['view 1 · janela 1 · imagem de 256×128 px'], image:{mimeType:'image/png',data}};
             });
             console.log(actions,result);
             const reason = result.notes[0].split('.')[0].replace(/[^a-zA-Z0-9 ]/g,'');
