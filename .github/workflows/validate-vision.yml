@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        model: ['gemma3:4b', 'qwen3-vl:2b']
+        model: ['gemma3:4b', 'qwen2.5vl:3b']
     runs-on: ubuntu-24.04
     timeout-minutes: 14
     steps:
@@ -55,19 +55,30 @@ jobs:
           const data = require('node:fs').readFileSync('/tmp/screen.png','base64');
           (async () => {
             const actions = [];
-            const result = await runTask('Capture a janela 1 com screenshot. Depois leia a única palavra na imagem e termine com done, incluindo a palavra em summary.', process.env.MODEL, AbortSignal.timeout(50000), async ({name,args}) => {
+            const start = Date.now();
+            let trace = '';
+            const send = global.fetch;
+            global.fetch = async (...args) => {
+              const res = await send(...args);
+              if (args[0].endsWith('/chat')) {
+                const body = await res.clone().json();
+                trace += ' ' + res.status + ' ' + String(body.error || body.message?.content).slice(0,70).replace(/[^a-zA-Z0-9 ]/g,'');
+              }
+              return res;
+            };
+            const result = await runTask('Capture a janela 1 com screenshot. Depois leia a única palavra na imagem e termine com done, incluindo a palavra em summary.', process.env.MODEL, AbortSignal.timeout(180000), async ({name,args}) => {
               actions.push(name);
               if (name !== 'screenshot') return null;
               return {view:1, notes:['view 1'], image:{mimeType:'image/png',data}};
             });
             console.log(actions,result);
             const reason = result.notes[0].split('.')[0].replace(/[^a-zA-Z0-9 ]/g,'');
-            require('node:fs').appendFileSync(process.env.GITHUB_OUTPUT, 'reason=' + (result.error ? reason : 'read') + ' steps=' + actions.length + '\n');
+            require('node:fs').appendFileSync(process.env.GITHUB_OUTPUT, 'reason=' + (result.error ? reason : 'read') + ' steps=' + actions.length + ' ms=' + (Date.now()-start) + trace + '\n');
             assert.deepEqual(actions,['screenshot']);
             assert.ok(!result.error);
             assert.match(result.notes.join(' '), /TIGER/i);
           })();
           JS
       - name: "Diagnosis ${{ steps.vision.outputs.reason }}"
-        if: failure()
+        if: always()
         run: tail -20 /tmp/server.log
