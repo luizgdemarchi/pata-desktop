@@ -1,0 +1,51 @@
+name: Validate local vision
+on:
+  push:
+    branches: [validation/pata-ollama-d134f9e]
+permissions:
+  contents: read
+jobs:
+  vision:
+    strategy:
+      fail-fast: false
+      matrix:
+        model: ['gemma3:4b', 'qwen3-vl:2b']
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Start Ollama
+        run: |
+          docker run -d --name ollama -p 127.0.0.1:11434:11434 ollama/ollama
+          curl --retry 10 --retry-connrefused -fsS http://127.0.0.1:11434/api/version
+      - name: Download vision model
+        run: docker exec ollama ollama pull '${{ matrix.model }}' > /tmp/pull.log 2>&1 || (tail -c 400 /tmp/pull.log && exit 1)
+      - name: Prepare test screen
+        run: |
+          convert -size 512x256 xc:white -fill black -font DejaVu-Sans-Bold -pointsize 110 -gravity center -annotate +0+0 'TIGER' /tmp/screen.png
+      - name: Validate executor with real inference and visual reading
+        env:
+          MODEL: ${{ matrix.model }}
+        run: |
+          node <<'JS'
+          const {runTask} = require('./desktop/executor.cjs');
+          const assert = require('node:assert/strict');
+          const data = require('node:fs').readFileSync('/tmp/screen.png','base64');
+          (async () => {
+            const actions = [];
+            const result = await runTask('Capture a janela 1 com screenshot. Depois leia a única palavra na imagem e termine com done, incluindo a palavra em summary.', process.env.MODEL, AbortSignal.timeout(50000), async ({name,args}) => {
+              actions.push(name);
+              if (name !== 'screenshot') return null;
+              return {view:1, notes:['view 1'], image:{mimeType:'image/png',data}};
+            });
+            console.log(actions,result);
+            assert.deepEqual(actions,['screenshot']);
+            assert.ok(!result.error);
+            assert.match(result.notes.join(' '), /TIGER/i);
+          })();
+          JS
