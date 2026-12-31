@@ -2,7 +2,6 @@ name: Validate local vision
 on:
   push:
     branches: [validation/pata-ollama-d134f9e]
-    paths: ['desktop/executor.cjs']
 permissions:
   contents: read
 jobs:
@@ -10,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        model: ['gemma3:4b', 'qwen2.5vl:3b']
+        model: ['gemma3:4b', 'qwen2.5vl:3b', 'qwen3-vl:2b']
     runs-on: ubuntu-24.04
     timeout-minutes: 14
     steps:
@@ -42,7 +41,7 @@ jobs:
         run: |
           npm install --prefix /tmp/fixture sharp
           node <<'JS'
-          require('/tmp/fixture/node_modules/sharp')(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="256" height="128"><rect width="256" height="128" fill="white"/><text x="256" y="83" text-anchor="middle" font-size="55" font-weight="bold">TIGER</text></svg>')).png().toFile('/tmp/screen.png');
+          require('/tmp/fixture/node_modules/sharp')(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="256" height="128"><rect width="256" height="128" fill="white"/><text x="128" y="83" text-anchor="middle" font-size="55" font-weight="bold">TIGER</text></svg>')).png().toFile('/tmp/screen.png');
           JS
       - name: Preload vision model
         run: |
