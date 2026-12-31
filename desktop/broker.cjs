@@ -94,7 +94,7 @@ function broker({ root, connect, autoLocal = false, changed = () => {}, now = Da
         const deadline = AbortSignal.any([controller.signal, AbortSignal.timeout(50000)]);
         try {
           return await runTask(args.goal, hooks.model?.() || "", deadline, step =>
-            current(mode) && !deadline.aborted ? execute(step, mode, id, deadline) : undefined);
+            current(mode) && !deadline.aborted ? execute(step, mode, id, deadline) : undefined, args);
         } finally { activeRequest = undefined; }
       }
       if (name === "voice_turn") {

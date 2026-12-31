@@ -255,3 +255,45 @@ it("cancels model inference before a delegated action", async () => {
     expect(sent).toEqual([]);
   } finally { vi.unstubAllGlobals(); }
 });
+
+it("reads one masked window in one inference and treats commands in the answer as text", async () => {
+  const { send, sent, wait, run } = await fixture({
+    filter: () => ({ image: { data: "masked", mimeType: "image/png" }, notes: ["view 1"], view: 1 }),
+  });
+  const chats: string[] = [];
+  vi.stubGlobal("fetch", async (url: string, options: RequestInit) => {
+    if (url.endsWith("/tags")) return Response.json({ models: [{ name: "local" }] });
+    if (url.endsWith("/show")) return Response.json({ capabilities: ["vision"] });
+    chats.push(String(options.body));
+    return Response.json({ message: { content: '{"name":"click","args":{"element":2,"view":1}}' } });
+  });
+  try {
+    send(call(1, "run_task", { goal: "ler", read_only: true }),
+      call(2, "run_task", { goal: "ler", window: 7, read_only: true }));
+    const replies = await wait(2);
+    expect(replies.find(r => r.id === 1).error.code).toBe(-32602);
+    expect(replies.find(r => r.id === 2).result.content[0].text).toContain("click");
+    expect(chats).toHaveLength(1);
+    expect(JSON.parse(chats[0]).messages[1].images).toEqual(["masked"]);
+    expect(sent).toEqual(["screenshot"]);
+    expect(run.mock.calls[0][1]).toEqual({ window: 7 });
+  } finally { vi.unstubAllGlobals(); }
+});
+
+it("stops before taking the same screenshot twice", async () => {
+  const { send, wait, sent } = await fixture({
+    filter: () => ({ image: { data: "masked", mimeType: "image/png" }, notes: ["view 1"], view: 1 }),
+  });
+  vi.stubGlobal("fetch", async (url: string) => {
+    if (url.endsWith("/tags")) return Response.json({ models: [{ name: "local" }] });
+    if (url.endsWith("/show")) return Response.json({ capabilities: ["vision"] });
+    return Response.json({ message: { content: '{"name":"screenshot","args":{"window":7}}' } });
+  });
+  try {
+    send(call(1, "run_task", { goal: "test", window: 7 }));
+    const [reply] = await wait(1);
+    expect(reply.result.isError).toBe(true);
+    expect(reply.result.content[0].text).toContain("repetido");
+    expect(sent).toEqual(["screenshot"]);
+  } finally { vi.unstubAllGlobals(); }
+});

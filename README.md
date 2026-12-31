@@ -24,6 +24,8 @@ Para delegar tarefas de várias etapas, execute o [Ollama](https://ollama.com/) 
 
 O agente local pareado pode chamar `run_task`. O Pata envia o objetivo, as ações e as capturas com as máscaras aplicadas ao serviço em `127.0.0.1:11434`. Use apenas um serviço local confiável. O modelo pode errar ao interpretar a tela. Reserve a delegação para tarefas reversíveis e use **Parar tudo** para interromper.
 
+Quando o agente informa o número da janela, o Pata começa pela captura. Para ler uma janela, o agente pode usar `read_only: true` com `window`. O modelo recebe uma imagem e responde em texto, sem executar ações.
+
 O Pata limita cada pedido a 12 consultas ao modelo e interrompe novas ações após 50 segundos. Se o modelo estiver indisponível ou a tarefa parar, o agente recebe um aviso e pode conferir a tela e continuar com as ferramentas individuais. O acesso SSH usa apenas essas ferramentas.
 
 ## Voz ao vivo no Windows

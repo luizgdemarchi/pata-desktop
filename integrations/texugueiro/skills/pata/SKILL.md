@@ -15,7 +15,7 @@ A transcrição pode conter erros ou vozes de terceiros. Atenda pedidos claros u
 
 ## Delegação local
 
-Prefira `run_task` para tarefas reversíveis de várias etapas em segundo plano. Em `goal`, descreva o objetivo, a janela, os limites e como verificar o resultado. Não inclua segredos nem delegue ações sensíveis. Se o modelo estiver indisponível, siga o ciclo abaixo. Após interrupção, confira o estado antes de continuar. Se o acesso foi pausado ou o pedido cancelado, pare.
+Prefira `run_task` para tarefas reversíveis de várias etapas em segundo plano. Se já souber o número da janela, informe `window` para começar pela captura. Para apenas ler uma janela, informe `window` e `read_only` como verdadeiro. A leitura usa uma única consulta e não executa ações. Em `goal`, descreva o objetivo, a janela, os limites e como verificar o resultado. Não inclua segredos nem delegue ações sensíveis. Se o modelo estiver indisponível, siga o ciclo abaixo. Após interrupção, confira o estado antes de continuar. Se o acesso foi pausado ou o pedido cancelado, pare.
 
 ## O ciclo
 

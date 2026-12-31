@@ -22,7 +22,9 @@ const observes = { readOnlyHint: true, openWorldHint: false };
 const tools = [
   tool("run_task", "Executar tarefa",
     "Delegue uma tarefa local de várias etapas ao modelo visual do Pata. Use só para ações reversíveis em segundo plano. Se interrompida, confira o estado antes de continuar.",
-    { goal: string("Objetivo, limites e resultado esperado, sem segredos.", 3000) }, ["goal"], { destructiveHint: true }),
+    { goal: string("Objetivo, limites e resultado esperado, sem segredos.", 3000),
+      window: integer("Janela conhecida de list_windows. Inicia pela captura dessa janela.", 1),
+      read_only: { type: "boolean", description: "Para ler a imagem uma vez, sem executar ações. Exige window." } }, ["goal"], { destructiveHint: true }),
   tool("voice_turn", "Conversar por voz",
     "Somente a pedido da pessoa no modo Conversa com IA. Use o código que ela informou no chat. " +
     "Aguarde até 25 s pela transcrição. Execute pedidos claros só com ferramentas do Pata, confirme ações sensíveis no chat. " +
@@ -151,6 +153,7 @@ const pair = (args, a, b) => (args[a] === undefined) === (args[b] === undefined)
 // Rules that JSON Schema can only express with combinators, which several
 // clients reject in tool definitions.
 function combination(name, args) {
+  if (name === "run_task" && args.read_only && !args.window) return "informe window para leitura";
   if (name === "voice_turn" && (!pair(args, "turn", "reply") || !/^\d{6}$/.test(args.code))) return "use código numérico e envie turn e reply juntos";
   if (!pair(args, "x", "y")) return "informe x e y juntos";
   if (args.element !== undefined && args.x !== undefined) return "informe element ou x,y, não os dois";
