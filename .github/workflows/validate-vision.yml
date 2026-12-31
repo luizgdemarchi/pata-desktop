@@ -2,6 +2,7 @@ name: Validate local vision
 on:
   push:
     branches: [validation/pata-ollama-d134f9e]
+    paths: ['desktop/executor.cjs']
 permissions:
   contents: read
 jobs:
@@ -68,11 +69,11 @@ jobs:
               }
               return res;
             };
-            const result = await runTask('If there is no image yet, take one screenshot of window 1. If an image is attached, NEVER request another screenshot. Read the large word in the image and respond with {"name":"done","summary":"WORD_FROM_IMAGE"}.', process.env.MODEL, AbortSignal.timeout(50000), async ({name,args}) => {
+            const result = await runTask('Leia a palavra na imagem. Responda apenas com a palavra.', process.env.MODEL, AbortSignal.timeout(50000), async ({name,args}) => {
               actions.push(name);
               if (name !== 'screenshot') return null;
               return {view:1, notes:['view 1 · janela 1 · imagem de 256×128 px'], image:{mimeType:'image/png',data}};
-            });
+            }, {window:1, read_only:true});
             console.log(actions,result);
             const reason = result.notes[0].split('.')[0].replace(/[^a-zA-Z0-9 ]/g,'');
             require('node:fs').appendFileSync(process.env.GITHUB_OUTPUT, 'reason=' + (result.error ? reason : 'read') + ' steps=' + actions.length + ' ms=' + (Date.now()-start) + trace + '\n');
