@@ -1,7 +1,7 @@
 const guard = require("./guard.cjs");
 const { channelAllowed } = require("./modes.cjs");
 const { redact } = require("./privacy.cjs");
-const { createFeedback } = require("./feedback.cjs");
+const { createDelta } = require("./feedback-delta.cjs");
 const { diagnose } = require("./diagnostics.cjs");
 const { masks, readPreferences, savePreferences } = require("./tray-preferences.cjs");
 const { phrases, runCommand, livePhrases, runLiveCommand } = require("./commands.cjs");
@@ -15,12 +15,13 @@ const descriptions = {
 const separator = { type: "separator" };
 const info = label => ({ label, enabled: false });
 
-function createControls({ root, resources, electron, changed, autoLocal }, {
-  platform = process.platform, feedback = createFeedback(electron),
-  openPanel = require("./live-panel.cjs").openPanel, streamVoice = require("./voice.cjs").streamVoice,
+function createControls({ root, resources, host, changed, autoLocal }, {
+  platform = process.platform,
+  feedback = (() => { const frames = createDelta(host.nativeImage); return { ...frames, close: frames.reset, show() {} }; })(),
+  openPanel = () => { throw Error("Painel de voz indisponível"); }, streamVoice = require("./voice.cjs").streamVoice,
   listen = require("./voice.cjs").listen, startActivity = require("./activity.cjs").startActivity,
 } = {}) {
-  const { dialog, nativeImage } = electron;
+  const { dialog, nativeImage } = host;
   const windows = platform === "win32";
   let prefs = readPreferences(root);
   let control, registered, watcher, listening, generation = 0;
@@ -44,7 +45,7 @@ function createControls({ root, resources, electron, changed, autoLocal }, {
   const enabled = key => channelAllowed(mode(), key);
   const status = () => blocked() || (["local/desktop", "remote/desktop"].some(control.allowed)
     ? "Acesso liberado" : control.paired("local") ? "Pausado" : "Aguardando pareamento");
-  const report = () => diagnose({ root, resources, control, registered, electron, mode: prefs.mode, activityStatus }) +
+  const report = () => diagnose({ root, resources, control, registered, host, mode: prefs.mode, activityStatus }) +
     (blocked() ? "\n" + blocked() : "");
   const stop = () => control.stop();
   function cancelVoice() {
@@ -188,7 +189,7 @@ function createControls({ root, resources, electron, changed, autoLocal }, {
         if (mode() === "protected") return "Controle local com confirmação por ação.";
         return "Tela, mouse e teclado liberados." + (useAgent ? "" : " Aplicativos abrem sem confirmação.");
       };
-      const panel = await openPanel(electron, useAgent ? [] : livePhrases, cancel, stop, resources, access);
+      const panel = await openPanel(host, useAgent ? [] : livePhrases, cancel, stop, resources, access);
       if (signal.aborted) return panel.close();
       signal.addEventListener("abort", panel.close, { once: true });
       let question = "Como posso ajudar?";

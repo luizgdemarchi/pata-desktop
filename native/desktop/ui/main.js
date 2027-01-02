@@ -80,17 +80,24 @@ function render(state) {
   $("nav").replaceChildren(...draw(state.items,revision,expanded));
   showPrompt(state.prompt);
 }
-async function poll() {
-  try {
-    const update = await invoke("state",{revision});
-    if (update) render(update);
-  } catch {
-    dialog.close();
-    $("h1").textContent = "Serviço indisponível";
-    $("nav").replaceChildren();
-    revision = 0;
-    promptId = undefined;
-  }
-  setTimeout(poll,350);
+function setUnavailable() {
+  dialog.close();
+  $("h1").textContent = "Serviço indisponível";
+  $("nav").replaceChildren();
+  revision = 0;
+  promptId = undefined;
 }
-poll();
+async function init() {
+  try {
+    const {listen} = window.__TAURI__.event;
+    await listen("pata://state", ({payload}) => {
+      if (payload && payload.revision > revision) render(payload);
+    });
+    await listen("pata://unavailable", setUnavailable);
+    const initial = await invoke("state",{revision});
+    if (initial && initial.revision > revision) render(initial);
+  } catch {
+    setUnavailable();
+  }
+}
+init();

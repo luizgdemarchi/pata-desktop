@@ -1,7 +1,7 @@
 {
   "productName": "pata-desktop",
   "identifier": "com.luizgdemarchi.pata",
-  "version": "../../desktop/package.json",
+  "version": "../../package.json",
   "build": { "frontendDist": "ui" },
   "app": {
     "withGlobalTauri": true,

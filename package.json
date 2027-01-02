@@ -4,7 +4,7 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "description": "Testes e scripts do pata-desktop. O aplicativo fica em desktop/.",
+  "description": "Controle nativo do computador para agentes de IA (Tauri + serviço local).",
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

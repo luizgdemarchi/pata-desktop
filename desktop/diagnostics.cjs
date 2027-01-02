@@ -9,7 +9,7 @@ function fileAvailable(file, flags) {
   return fs.statSync(file).isFile() && fs.accessSync(file, flags) === undefined;
 }
 
-function diagnose({ root, resources, control, registered, electron, mode, activityStatus }, {
+function diagnose({ root, resources, control, registered, host, mode, activityStatus }, {
   platform = process.platform, env = process.env,
 } = {}) {
   const { R_OK, W_OK, X_OK } = fs.constants;
@@ -31,7 +31,7 @@ function diagnose({ root, resources, control, registered, electron, mode, activi
       "verifique as permissões da pasta .pata e reinicie o aplicativo"),
   ];
   if (platform === "darwin") {
-    const prefs = electron?.systemPreferences;
+    const prefs = host?.systemPreferences;
     const screen = check(() => prefs.getMediaAccessStatus("screen"));
     const input = check(() => prefs.isTrustedAccessibilityClient(false));
     lines.push("macOS · Gravação da Tela: " + (screen === "granted" ? "permitida" :

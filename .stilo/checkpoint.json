@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "cycle": "2027-01-02-faxina-pos-tauri",
+  "phase": "DONE",
+  "task": "DONE",
+  "decisions": [
+    "Manter apenas ativos finais em marca/ (logo/, fontes/, tokens.css)",
+    "Limpar reviews antigos em .stilo/, preservar docs/ciclos/ como histórico e abrir ciclo novo",
+    "Executar faxina + remoção de pata-preview + eventos push + consolidação de manifestos agora e documentar roadmap Rust puro",
+    "Commitar, dar push, abrir PR e fazer merge após CI verde"
+  ],
+  "verified": [
+    "npm run typecheck: exit 0",
+    "npm test: 20 passed, 247 passed, 3 skipped (Windows-only)",
+    "npm run desktop:prepare: exit 0",
+    "node --test --test-name-pattern=\"PNG masks\" native/tests/service.test.cjs: 1 pass, 0 fail",
+    "cargo check --locked --manifest-path native/desktop/Cargo.toml: exit 0 (0 warnings)"
+  ],
+  "pending": [
+    "Validação visual da janela Tauri em sessão gráfica (eventos push pata://state) no PC local ou CI desktop"
+  ],
+  "nextAction": "Concluído — próximo ciclo segue docs/plano-rust-nativo.md",
+  "gitHead": "b037434",
+  "updated": "2027-01-02T04:30:10Z",
+  "approval": {
+    "planSha256": "ca1c7b6c3e0b579b3385997c5e1af7368e4909611b794356c80bab1179f92098",
+    "scope": "Faxina pós-Tauri, remoção de pata-preview e rascunhos de marca/, consolidação de manifestos/CI, eventos push Tauri e roadmap Rust puro",
+    "delegation": false
+  }
+}

@@ -128,7 +128,7 @@ async function main() {
   fs.accessSync(driver,fs.constants.X_OK);
   const displays = createDisplays(images);
   const frames = createDelta(images.nativeImage);
-  settings = createControls({root,resources,electron:{...images,dialog},changed,autoLocal},{
+  settings = createControls({root,resources,host:{...images,dialog},changed,autoLocal},{
     openPanel,feedback:{...frames,close:frames.reset,show:({background})=>{if (!background) send({activity:true});}},
   });
   control = broker({root,autoLocal,changed,hooks:settings.hooks,connect:()=>createComputer({

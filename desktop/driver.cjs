@@ -50,7 +50,7 @@ function createDriver({ program, args = ["mcp", "--direct", "--legacy-mcp"], env
       else call.resolve(msg.result);
     }).then(session.end, session.end);
     session.ready = session.request("initialize", { protocolVersion: PROTOCOL, capabilities: {},
-      clientInfo: { name: "pata-desktop", version: require("./package.json").version } })
+      clientInfo: { name: "pata-desktop", version: (() => { try { return require("./package.json"); } catch { return require("../package.json"); } })().version } })
       .then(() => child.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n'));
     return session;
   }
