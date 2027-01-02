@@ -118,6 +118,6 @@ Antes de publicar, sincronize a versão nos [manifestos](test/unit/version.test.
 
 [MIT](LICENSE)
 
-## Migração para Tauri
+## Arquitetura Tauri
 
-O aplicativo usa Tauri e inclui o Node.js que executa o serviço MCP. O [Pata Preview](native/README.md) é um protótipo independente, limitado à observação. Para migrar, saia da versão anterior e atualize os comandos de conexão criados pela bandeja.
+O aplicativo usa Tauri 2 e inclui o serviço MCP local. O plano para eliminar o runtime Node.js embutido e consolidar tudo em Rust nativo está documentado em [plano de migração para Rust nativo](docs/plano-rust-nativo.md). Para migrar de versões anteriores ao Tauri, saia da versão anterior e atualize os comandos de conexão criados pela bandeja.

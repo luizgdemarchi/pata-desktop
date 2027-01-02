@@ -24,7 +24,6 @@ jobs:
           node-version: 24
       - run: |
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          test "$VERSION" = "$(node -p "require('./desktop/package.json').version")"
           test "$VERSION" = "$(node -p "require('./package.json').version")"
           npm ci --ignore-scripts
           npm run typecheck

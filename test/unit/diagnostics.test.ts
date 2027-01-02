@@ -14,7 +14,7 @@ function context() {
     activityStatus: "Pausa automática e Esc duplo · ativos",
     control: { paired: (source: string) => source === "local", pending: () => "private-code",
       allowed: (key: string) => key === "local/desktop" },
-    electron: { systemPreferences: { getMediaAccessStatus: vi.fn(() => "granted"),
+    host: { systemPreferences: { getMediaAccessStatus: vi.fn(() => "granted"),
       isTrustedAccessibilityClient: vi.fn(() => true) } } };
 }
 
@@ -29,15 +29,15 @@ it("reports installed components, session, both clients and existing macOS permi
   for (const part of ["motor de controle e conector presentes", "sessão legível", "Local · pareado · controle liberado",
     "SSH · pedido pendente", "Tela: permitida", "aplicativo: permitida", "Command+Shift+F12", "Protegido"])
     expect(report).toContain(part);
-  expect(input.electron.systemPreferences.isTrustedAccessibilityClient).toHaveBeenCalledWith(false);
-  expect(input.electron.systemPreferences.getMediaAccessStatus).toHaveBeenCalledWith("screen");
+  expect(input.host.systemPreferences.isTrustedAccessibilityClient).toHaveBeenCalledWith(false);
+  expect(input.host.systemPreferences.getMediaAccessStatus).toHaveBeenCalledWith("screen");
   expect(report).not.toMatch(/private-/);
 });
 
 it("explains missing components, denied permissions and shortcut failure without echoing private data", () => {
   const input = context();
-  input.electron.systemPreferences.getMediaAccessStatus.mockReturnValue("denied");
-  input.electron.systemPreferences.isTrustedAccessibilityClient.mockImplementation(() => { throw Error(root); });
+  input.host.systemPreferences.getMediaAccessStatus.mockReturnValue("denied");
+  input.host.systemPreferences.isTrustedAccessibilityClient.mockImplementation(() => { throw Error(root); });
   const report = diagnose({ ...input, registered: false, activityStatus: root, mode: root,
     control: { paired: () => false, pending: () => undefined } }, { platform: "darwin" });
   for (const part of ["reinstale", "motor de controle, conector", "permissões da pasta", "bloqueada", "Acessibilidade",

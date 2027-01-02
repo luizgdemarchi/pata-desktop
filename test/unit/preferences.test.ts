@@ -56,7 +56,7 @@ function tray(runtime: object = {}) {
       toBitmap: () => buf.length === 40 ? buf.subarray(pngHeader.length) : Buffer.alloc(16, buf[0]) }),
     createFromBitmap: (buf: Buffer) => ({ isEmpty: () => false, toPNG: () => Buffer.concat([pngHeader, buf]) }),
   };
-  const options = createControls({ root, resources: root, electron: { dialog, nativeImage }, changed: vi.fn(), autoLocal: true },
+  const options = createControls({ root, resources: root, host: { dialog, nativeImage }, changed: vi.fn(), autoLocal: true },
     { platform: "win32", feedback, ...runtime });
   const control = { stop: vi.fn(() => options.hooks.stopped()), paired: () => true, allowed: () => false };
   options.init(control, true);

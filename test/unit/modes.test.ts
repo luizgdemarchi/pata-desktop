@@ -140,7 +140,7 @@ it("enforces the tray's Assistant mode, masks replies and revokes the session on
     createFromBitmap: (pixels: Buffer) => ({ isEmpty: () => false, toPNG: () => pixels }),
   };
   const dialog = { showMessageBox: vi.fn() };
-  const tray = createControls({ root, resources: root, electron: { nativeImage, dialog }, changed: vi.fn() });
+  const tray = createControls({ root, resources: root, host: { nativeImage, dialog }, changed: vi.fn() });
   const { control, send, sent, run, wait, close } = await fixture(tray.hooks, root);
   tray.init(control, true);
   cleanups.push(() => tray.close());

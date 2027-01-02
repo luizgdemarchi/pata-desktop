@@ -6,7 +6,7 @@ use std::{
     process::{ChildStdin, Command, Stdio},
     sync::Mutex,
 };
-use tauri::{menu::MenuBuilder, tray::TrayIconBuilder, Manager};
+use tauri::{menu::MenuBuilder, tray::TrayIconBuilder, Emitter, Manager};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
 #[derive(Default)]
@@ -170,13 +170,15 @@ fn main() {
                     )));
                     let next = data["prompt"]["id"].as_u64();
                     let voice = !data["voice"].is_null();
-                    *handle.state::<Service>().latest.lock().unwrap() = data;
+                    *handle.state::<Service>().latest.lock().unwrap() = data.clone();
+                    let _ = handle.emit("pata://state", &data);
                     if (next.is_some() && next != last_prompt) || (voice && !live) {
                         show(&handle);
                     }
                     last_prompt = next;
                     live = voice;
                 }
+                let _ = handle.emit("pata://unavailable", ());
                 let _ = child.kill();
                 let _ = child.wait();
                 handle.exit(0);

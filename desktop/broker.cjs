@@ -145,7 +145,7 @@ function broker({ root, connect, autoLocal = false, changed = () => {}, now = Da
       if (method === "initialize") return send({ id, result: {
         protocolVersion: PROTOCOLS.includes(params?.protocolVersion) ? params.protocolVersion : PROTOCOLS[0],
         capabilities: { tools: {} }, instructions,
-        serverInfo: { name: "pata-desktop", title: "pata-desktop", version: require("./package.json").version } } });
+        serverInfo: { name: "pata-desktop", title: "pata-desktop", version: (() => { try { return require("./package.json"); } catch { return require("../package.json"); } })().version } } });
       if (method === "tools/list") return send({ id, result: { tools: key === "local/desktop" ? tools : tools.filter(t => t.name !== "voice_turn") } });
       if (method !== "tools/call") return send({ id, error: { code: -32601, message: "Método não disponível." } });
       const name = params?.name, args = params?.arguments ?? {};

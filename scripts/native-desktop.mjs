@@ -14,13 +14,13 @@ const entry = readFileSync(join(driver,"entry.txt"),"utf8").trim();
 if (!entry || !resolve(driver,entry).startsWith(driver+ (win ? "\\" : "/"))) throw Error("Motor inválido");
 accessSync(join(driver,entry));
 accessSync(join(service,"node_modules","pngjs"));
-const pkg = JSON.parse(readFileSync(join(desktop,"package.json")));
+const pkg = JSON.parse(readFileSync(join(root,"package.json")));
 const version = process.env.PATA_VERSION || pkg.version;
 if (!/^\d+\.\d+\.\d+(-beta\.\d+)?$/.test(version)) throw Error("Versão inválida");
 rmSync(runtime,{recursive:true,force:true});
 mkdirSync(join(runtime,"desktop"),{recursive:true});
 for (const name of readdirSync(desktop)) {
-  if (name.endsWith(".cjs") && !["live-panel.cjs","panel-preload.cjs","probe.cjs"].includes(name))
+  if (name.endsWith(".cjs") && name !== "probe.cjs")
     copyFileSync(join(desktop,name),join(runtime,"desktop",name));
 }
 writeFileSync(join(runtime,"desktop","package.json"),JSON.stringify({
